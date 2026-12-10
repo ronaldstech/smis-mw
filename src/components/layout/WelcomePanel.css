@@ -1,0 +1,94 @@
+.welcome-panel {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  overflow: hidden;
+  color: #fff;
+  background: #123b32;
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(100% - 112px, 610px);
+  min-height: 100vh;
+  margin: 0 auto;
+  flex-direction: column;
+}
+
+.brand {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 37px;
+  align-items: center;
+  gap: 11px;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  text-decoration: none;
+}
+
+.welcome-copy { margin-top: clamp(68px, 11vh, 118px); }
+.eyebrow { margin: 0 0 16px; color: #a4ca8d; font-size: 11px; font-weight: 750; letter-spacing: 1.7px; }
+
+.welcome-copy h1 {
+  max-width: 470px;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(42px, 4.5vw, 64px);
+  font-weight: 650;
+  letter-spacing: -3.2px;
+  line-height: 1.08;
+}
+
+.welcome-copy h1 span { color: #d7ed9f; }
+.welcome-description { max-width: 405px; margin: 22px 0 0; color: #c1d1cb; font-size: 16px; line-height: 1.7; }
+
+.school-illustration { position: relative; height: 270px; margin: auto -22px 0; overflow: hidden; }
+.sun { position: absolute; top: 26px; right: 18%; width: 68px; height: 68px; border-radius: 50%; background: #d7ed9f; opacity: 0.95; }
+.cloud { position: absolute; height: 11px; border-radius: 20px; background: rgba(215, 237, 159, 0.26); }
+.cloud-one { top: 60px; left: 18%; width: 69px; }
+.cloud-two { top: 95px; right: 12%; width: 44px; opacity: 0.6; }
+
+.hill { position: absolute; bottom: -96px; width: 125%; height: 190px; border-radius: 50% 50% 0 0; }
+.hill-back { left: -38%; bottom: -113px; background: #25594a; transform: rotate(-6deg); }
+.hill-front { right: -37%; bottom: -130px; background: #1d4b3e; transform: rotate(7deg); }
+.school-building { position: absolute; z-index: 1; bottom: 45px; left: 50%; width: 240px; transform: translateX(-50%); }
+.roof { width: 0; height: 0; margin: 0 auto -1px; border-right: 137px solid transparent; border-bottom: 65px solid #d5a74d; border-left: 137px solid transparent; }
+
+.building-body {
+  display: grid;
+  height: 93px;
+  padding: 18px 19px 0;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  justify-items: center;
+  gap: 12px;
+  background: #f0dfb9;
+  box-shadow: inset 0 -7px #d6c49c;
+}
+
+.building-window { width: 25px; height: 30px; border: 4px solid #31594b; background: #a6c8b3; }
+.building-door { width: 28px; height: 48px; align-self: end; border: 3px solid #31594b; border-bottom: 0; background: #bd8f48; }
+.building-steps { width: 74px; height: 9px; margin: 0 auto; border-right: 10px solid #e6d6b3; border-left: 10px solid #e6d6b3; background: #b6a27d; }
+.tree { position: absolute; z-index: 1; bottom: 50px; width: 35px; height: 77px; }
+.tree-left { left: 15%; }
+.tree-right { right: 14%; bottom: 57px; transform: scale(0.82); }
+.tree span, .tree i { position: absolute; display: block; width: 34px; height: 42px; border-radius: 50% 50% 43% 43%; background: #80a976; }
+.tree span { top: 0; }
+.tree i { top: 21px; left: 4px; width: 25px; height: 30px; background: #679263; }
+.tree::after { position: absolute; bottom: 0; left: 14px; width: 7px; height: 30px; background: #b98142; content: ''; }
+.ground-line { position: absolute; right: 0; bottom: 42px; left: 0; height: 1px; background: rgba(222, 237, 194, 0.35); }
+.welcome-footer { margin: 0 0 34px; color: #c1d1cb; font-size: 12px; letter-spacing: 0.2px; }
+.decorative-orb { position: absolute; border: 1px solid rgba(215, 237, 159, 0.09); border-radius: 50%; }
+.orb-one { top: 17%; right: -100px; width: 270px; height: 270px; }
+.orb-two { top: 20%; right: -63px; width: 196px; height: 196px; }
+
+@media (max-width: 900px) {
+  .welcome-content { width: calc(100% - 64px); }
+  .welcome-copy h1 { font-size: 48px; }
+}
+
+@media (max-width: 700px) { .welcome-panel { display: none; } }

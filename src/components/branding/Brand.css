@@ -1,0 +1,12 @@
+.brand-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: #173c32;
+  border-radius: 12px;
+  background: #d7ed9f;
+}
+
+.brand-mark svg { width: 31px; height: 31px; }
+.brand-divider { color: #d7ed9f; }

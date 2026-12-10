@@ -1,0 +1,7 @@
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost/smis-backend/index.php'
+
+export const API_ENDPOINTS = {
+  auth: API_BASE_URL,
+  currentUser: `${API_BASE_URL}?action=me`,
+  logout: `${API_BASE_URL}?action=logout`,
+} as const
