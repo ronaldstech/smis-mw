@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import { BrandMark, BrandName } from '../branding/Brand'
 import { signIn } from '../../services/authService'
 import { EmailField } from './EmailField'
 import { PasswordField } from './PasswordField'
 import './LoginForm.css'
+
+type NoticeType = 'success' | 'error' | 'info'
 
 function SecureNote() {
   return (
@@ -19,6 +21,7 @@ function SecureNote() {
 
 export function LoginForm() {
   const [notice, setNotice] = useState('')
+  const [noticeType, setNoticeType] = useState<NoticeType>('info')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -29,12 +32,19 @@ export function LoginForm() {
 
     try {
       const user = await signIn(String(form.get('email') ?? ''), String(form.get('password') ?? ''))
+      setNoticeType('success')
       setNotice(`Welcome back, ${user.name}.`)
     } catch (error) {
+      setNoticeType('error')
       setNotice(error instanceof Error ? error.message : 'Could not connect to the server. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  function handleForgotPassword() {
+    setNoticeType('info')
+    setNotice('Please contact your school administrator to reset your password.')
   }
 
   return (
@@ -48,20 +58,26 @@ export function LoginForm() {
         </div>
         <form className="login-form" onSubmit={handleSubmit}>
           <EmailField />
-          <PasswordField onForgotPassword={() => setNotice('Please contact your school administrator to reset your password.')} />
+          <PasswordField onForgotPassword={handleForgotPassword} />
           <div className="form-options">
             <label className="remember-option" htmlFor="remember">
               <input id="remember" name="remember" type="checkbox" />
               <span>Remember me</span>
             </label>
           </div>
-          <button className="submit-button" type="submit" disabled={isSubmitting}>
+          <button className="submit-button" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? 'Signing in…' : 'Sign in'}
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <p aria-live="polite" className={`form-notice${notice ? ' is-visible' : ''}`}>{notice}</p>
+          <p
+            aria-live={noticeType === 'error' ? 'assertive' : 'polite'}
+            className={`form-notice${notice ? ' is-visible' : ''} is-${noticeType}`}
+            role={noticeType === 'error' ? 'alert' : 'status'}
+          >
+            {notice}
+          </p>
         </form>
         <SecureNote />
       </div>

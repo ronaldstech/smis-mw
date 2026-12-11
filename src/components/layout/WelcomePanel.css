@@ -4,7 +4,9 @@
   min-height: 100vh;
   overflow: hidden;
   color: #fff;
-  background: #123b32;
+  background:
+    radial-gradient(ellipse at 88% 20%, rgba(113, 159, 105, 0.16), transparent 31%),
+    linear-gradient(145deg, #123b32 5%, #164436 100%);
 }
 
 .welcome-content {
