@@ -1,11 +1,15 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { BrandMark, BrandName } from '../branding/Brand'
-import { signIn } from '../../services/authService'
+import { signIn, type AuthenticatedUser } from '../../services/authService'
 import { EmailField } from './EmailField'
 import { PasswordField } from './PasswordField'
 import './LoginForm.css'
 
-type NoticeType = 'success' | 'error' | 'info'
+type NoticeType = 'error' | 'info'
+
+interface LoginFormProps {
+  onAuthenticated: (user: AuthenticatedUser) => void
+}
 
 function SecureNote() {
   return (
@@ -19,7 +23,7 @@ function SecureNote() {
   )
 }
 
-export function LoginForm() {
+export function LoginForm({ onAuthenticated }: LoginFormProps) {
   const [notice, setNotice] = useState('')
   const [noticeType, setNoticeType] = useState<NoticeType>('info')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -32,8 +36,8 @@ export function LoginForm() {
 
     try {
       const user = await signIn(String(form.get('email') ?? ''), String(form.get('password') ?? ''))
-      setNoticeType('success')
-      setNotice(`Welcome back, ${user.name}.`)
+      onAuthenticated(user)
+      return
     } catch (error) {
       setNoticeType('error')
       setNotice(error instanceof Error ? error.message : 'Could not connect to the server. Please try again.')

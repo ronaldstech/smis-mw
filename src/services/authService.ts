@@ -30,3 +30,28 @@ export async function signIn(email: string, password: string): Promise<Authentic
   return result.user
 }
 
+export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
+  const response = await fetch(API_ENDPOINTS.currentUser, {
+    headers: { Accept: 'application/json' },
+    credentials: 'include',
+  })
+
+  const result = await response.json().catch(() => null) as LoginResponse | null
+  if (response.status === 401) return null
+  if (!response.ok) throw new Error(result?.message ?? 'Unable to restore the session.')
+  return result?.user ?? null
+}
+
+export async function signOut(): Promise<void> {
+  const response = await fetch(API_ENDPOINTS.logout, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    credentials: 'include',
+  })
+  if (!response.ok) throw new Error('Unable to sign out from the server.')
+}
+
+export function isAdministrator(user: AuthenticatedUser): boolean {
+  return user.role.trim().toLowerCase() === 'admin'
+}
+

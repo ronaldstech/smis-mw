@@ -1,0 +1,153 @@
+import { useState } from 'react'
+import type { AuthenticatedUser } from '../../services/authService'
+import { BrandMark, BrandName } from '../branding/Brand'
+import './AdminDashboard.css'
+
+type SectionId = 'overview' | 'students' | 'staff' | 'classes' | 'attendance' | 'settings'
+
+const sections: { id: SectionId; label: string; glyph: string }[] = [
+  { id: 'overview', label: 'Overview', glyph: '⌂' },
+  { id: 'students', label: 'Students', glyph: '♧' },
+  { id: 'staff', label: 'Staff', glyph: '♙' },
+  { id: 'classes', label: 'Classes', glyph: '▤' },
+  { id: 'attendance', label: 'Attendance', glyph: '◷' },
+  { id: 'settings', label: 'Settings', glyph: '⚙' },
+]
+
+interface DashboardProps {
+  user: AuthenticatedUser
+  onSignOut: () => Promise<void>
+}
+
+export function AdminDashboard({ user, onSignOut }: DashboardProps) {
+  const [activeSection, setActiveSection] = useState<SectionId>('overview')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const activeItem = sections.find((section) => section.id === activeSection) ?? sections[0]
+
+  return (
+    <main className="admin-shell">
+      <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
+        <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
+        <div className="sidebar-label">WORKSPACE</div>
+        <nav className="admin-nav" aria-label="Admin navigation">
+          {sections.map((section) => (
+            <button
+              aria-current={activeSection === section.id ? 'page' : undefined}
+              className={`admin-nav-item${activeSection === section.id ? ' is-active' : ''}`}
+              key={section.id}
+              onClick={() => { setActiveSection(section.id); setMenuOpen(false) }}
+              type="button"
+            >
+              <span className="nav-glyph" aria-hidden="true">{section.glyph}</span>
+              {section.label}
+              {section.id !== 'overview' && <span className="nav-soon">Soon</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sidebar-status"><span /> Admin access enabled</div>
+          <button className="sidebar-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
+        </div>
+      </aside>
+
+      <section className="admin-main">
+        <header className="admin-topbar">
+          <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button">☰</button>
+          <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeItem.label}</strong></div>
+          <div className="topbar-user">
+            <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
+            <span className="topbar-user-name">{user.name}</span>
+          </div>
+        </header>
+
+        <div className="admin-content">
+          {activeSection === 'overview' ? (
+            <Overview user={user} onOpenSection={setActiveSection} />
+          ) : (
+            <ModulePlaceholder title={activeItem.label} />
+          )}
+          <footer className="admin-footer">© {new Date().getFullYear()} SMIS-MW <span>School Management Information System</span></footer>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSection: (section: SectionId) => void }) {
+  return (
+    <>
+      <div className="dashboard-heading">
+        <div>
+          <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
+          <h1>Good day, {user.name.split(' ')[0]}</h1>
+          <p>Here’s your school workspace at a glance.</p>
+        </div>
+        <div className="date-chip"><span className="date-dot" /> Admin workspace</div>
+      </div>
+
+      <section className="account-overview" aria-label="Administrator account">
+        <div className="overview-copy">
+          <span className="overview-icon">✦</span>
+          <div>
+            <p className="overview-kicker">ADMINISTRATOR ACCOUNT</p>
+            <h2>Your workspace is ready</h2>
+            <p>Signed in as {user.email}. You have administrator access to SMIS-MW.</p>
+          </div>
+        </div>
+        <span className="active-badge"><span /> Active session</span>
+      </section>
+
+      <div className="section-title-row">
+        <div><h2>School management</h2><p>Choose an area to continue setting up your workspace.</p></div>
+      </div>
+      <div className="module-grid">
+        {sections.slice(1, 5).map((section, index) => (
+          <button className="module-card" key={section.id} onClick={() => onOpenSection(section.id)} type="button">
+            <span className={`module-icon module-icon-${index + 1}`}>{section.glyph}</span>
+            <span className="module-card-copy"><strong>{section.label}</strong><small>Management tools coming soon</small></span>
+            <span className="module-arrow" aria-hidden="true">↗</span>
+          </button>
+        ))}
+      </div>
+
+      <section className="activity-panel">
+        <div className="activity-heading"><div><h2>Recent activity</h2><p>Updates from across your school</p></div><span className="activity-label">LIVE FEED</span></div>
+        <div className="empty-activity">
+          <span className="empty-activity-icon">⌁</span>
+          <div><strong>No activity to show yet</strong><p>Activity will appear here when school management modules are connected.</p></div>
+        </div>
+      </section>
+    </>
+  )
+}
+
+function ModulePlaceholder({ title }: { title: string }) {
+  return (
+    <section className="module-placeholder">
+      <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
+      <h1>{title}</h1>
+      <p className="module-placeholder-intro">The {title.toLowerCase()} workspace is ready for its next step.</p>
+      <div className="module-placeholder-card">
+        <span className="placeholder-icon">✦</span>
+        <h2>Connect {title.toLowerCase()} management</h2>
+        <p>This area needs its data tables and backend endpoints before it can display or manage school records.</p>
+        <span className="coming-soon-badge">IN DEVELOPMENT</span>
+      </div>
+    </section>
+  )
+}
+
+export function AccessDenied({ user, onSignOut }: DashboardProps) {
+  return (
+    <main className="access-denied-page">
+      <section className="access-denied-card">
+        <a className="admin-brand access-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
+        <span className="access-lock">!</span>
+        <p className="dashboard-eyebrow">ACCOUNT ACCESS</p>
+        <h1>Administrator access required</h1>
+        <p>You’re signed in as <strong>{user.name}</strong> with the <strong>{user.role}</strong> role. This workspace is for school administrators.</p>
+        <button className="access-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
+      </section>
+    </main>
+  )
+}
