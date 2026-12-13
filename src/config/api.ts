@@ -6,4 +6,12 @@ export const API_ENDPOINTS = {
   auth: API_BASE_URL,
   currentUser: `${API_BASE_URL}?action=me`,
   logout: `${API_BASE_URL}?action=logout`,
+  schools: `${API_BASE_URL}?action=schools`,
+  schoolCreate: `${API_BASE_URL}?action=schools/create`,
+  schoolUpdate: `${API_BASE_URL}?action=schools/update`,
+  schoolDelete: `${API_BASE_URL}?action=schools/delete`,
+  staff: `${API_BASE_URL}?action=staff`,
+  staffCreate: `${API_BASE_URL}?action=staff/create`,
+  staffUpdate: `${API_BASE_URL}?action=staff/update`,
+  staffDelete: `${API_BASE_URL}?action=staff/delete`,
 } as const

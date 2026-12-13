@@ -16,6 +16,7 @@ import {
 import type { AuthenticatedUser } from '../../services/authService'
 import { BrandMark, BrandName } from '../branding/Brand'
 import { SchoolsSection } from './SchoolsSection'
+import { StaffSection } from './StaffSection'
 import './AdminDashboard.css'
 
 type SectionId = 'overview' | 'schools' | 'students' | 'staff' | 'classes' | 'attendance' | 'settings'
@@ -57,7 +58,9 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
             >
               <span className="nav-glyph" aria-hidden="true"><section.icon size={19} color="currentColor" variant="Linear" /></span>
               {section.label}
-              {section.id !== 'overview' && section.id !== 'schools' && <span className="nav-soon">Soon</span>}
+              {section.id !== 'overview' && section.id !== 'schools' && section.id !== 'staff' && (
+                <span className="nav-soon">Soon</span>
+              )}
             </button>
           ))}
         </nav>
@@ -82,6 +85,8 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
             <Overview user={user} onOpenSection={setActiveSection} />
           ) : activeSection === 'schools' ? (
             <SchoolsSection />
+          ) : activeSection === 'staff' ? (
+            <StaffSection />
           ) : (
             <ModulePlaceholder title={activeItem.label} />
           )}
@@ -125,7 +130,13 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
             <span className={`module-icon module-icon-${index + 1}`}><section.icon size={21} color="currentColor" variant="Linear" /></span>
             <span className="module-card-copy">
               <strong>{section.label}</strong>
-              <small>{section.id === 'schools' ? 'Manage school profiles and campuses' : 'Management tools coming soon'}</small>
+              <small>
+                {section.id === 'schools'
+                  ? 'Manage school profiles and campuses'
+                  : section.id === 'staff'
+                    ? 'Manage teachers and school staff'
+                    : 'Management tools coming soon'}
+              </small>
             </span>
             <span className="module-arrow" aria-hidden="true"><ArrowRight2 size={17} color="currentColor" variant="Linear" /></span>
           </button>

@@ -32,6 +32,11 @@
 .schools-table td { padding: 14px 16px; border-bottom: 1px solid #f1f4f0; color: #36473d; font-size: 12px; vertical-align: middle; }
 .schools-table tbody tr:hover { background: #fafcfa; }
 .schools-table .actions-col { text-align: right; }
+.schools-empty-cell { padding: 30px 16px; color: #7a867d; text-align: center; }
+
+.schools-banner { display: flex; margin: 14px 18px 0; padding: 12px 14px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; font-size: 12px; }
+.schools-banner.is-error { border: 1px solid #f0d0cd; color: #96342b; background: #fdf3f2; }
+.schools-form-error { margin: 0; padding: 10px 12px; border: 1px solid #f0d0cd; border-radius: 9px; color: #96342b; background: #fdf3f2; font-size: 12px; }
 
 .school-name-cell { display: flex; align-items: center; gap: 11px; }
 .school-row-icon { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border-radius: 9px; color: #315b3e; background: #edf4eb; }
