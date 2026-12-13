@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
   ArrowRight2,
@@ -40,7 +40,31 @@ interface DashboardProps {
 export function AdminDashboard({ user, onSignOut }: DashboardProps) {
   const [activeSection, setActiveSection] = useState<SectionId>('overview')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const [accountDialog, setAccountDialog] = useState<'profile' | 'about' | null>(null)
+  const accountMenuRef = useRef<HTMLDivElement>(null)
   const activeItem = sections.find((section) => section.id === activeSection) ?? sections[0]
+
+  useEffect(() => {
+    if (!accountMenuOpen && !accountDialog) return
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false)
+        setAccountDialog(null)
+      }
+    }
+    document.addEventListener('mousedown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [accountMenuOpen, accountDialog])
 
   return (
     <main className="admin-shell">
@@ -74,9 +98,24 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
         <header className="admin-topbar">
           <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button"><HamburgerMenu size={22} color="currentColor" variant="Linear" /></button>
           <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeItem.label}</strong></div>
-          <div className="topbar-user">
-            <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
-            <span className="topbar-user-name">{user.name}</span>
+          <div className="topbar-account" ref={accountMenuRef}>
+            <button
+              aria-expanded={accountMenuOpen}
+              aria-haspopup="menu"
+              className="topbar-user"
+              onClick={() => setAccountMenuOpen((open) => !open)}
+              type="button"
+            >
+              <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
+              <span className="topbar-user-name">{user.name}</span>
+            </button>
+            {accountMenuOpen && (
+              <div className="account-dropdown" role="menu" aria-label="Account menu">
+                <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountDialog('profile') }} type="button">Profile</button>
+                <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountDialog('about') }} type="button">About</button>
+                <button className="account-logout" role="menuitem" onClick={() => { setAccountMenuOpen(false); void onSignOut() }} type="button">Logout</button>
+              </div>
+            )}
           </div>
         </header>
 
@@ -93,6 +132,31 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
           <footer className="admin-footer">© {new Date().getFullYear()} SMIS-MW <span>School Management Information System</span></footer>
         </div>
       </section>
+      {accountDialog && (
+        <div className="account-dialog-backdrop" onClick={() => setAccountDialog(null)} role="presentation">
+          <section
+            aria-labelledby="account-dialog-title"
+            aria-modal="true"
+            className="account-dialog"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+          >
+            <div className="account-dialog-heading">
+              <h2 id="account-dialog-title">{accountDialog === 'profile' ? 'Profile' : 'About SMIS-MW'}</h2>
+              <button aria-label="Close dialog" onClick={() => setAccountDialog(null)} type="button">×</button>
+            </div>
+            {accountDialog === 'profile' ? (
+              <dl className="account-profile-details">
+                <div><dt>Name</dt><dd>{user.name}</dd></div>
+                <div><dt>Email</dt><dd>{user.email}</dd></div>
+                <div><dt>Role</dt><dd>{user.role}</dd></div>
+              </dl>
+            ) : (
+              <p className="account-about-copy">SMIS-MW is the School Management Information System for managing school administration and staff records.</p>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   )
 }

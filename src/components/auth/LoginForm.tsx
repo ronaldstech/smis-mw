@@ -35,7 +35,7 @@ export function LoginForm({ onAuthenticated }: LoginFormProps) {
     const form = new FormData(event.currentTarget)
 
     try {
-      const user = await signIn(String(form.get('email') ?? ''), String(form.get('password') ?? ''))
+      const user = await signIn(String(form.get('identifier') ?? ''), String(form.get('password') ?? ''))
       onAuthenticated(user)
       return
     } catch (error) {

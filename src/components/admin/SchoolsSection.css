@@ -36,6 +36,7 @@
 
 .schools-banner { display: flex; margin: 14px 18px 0; padding: 12px 14px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; font-size: 12px; }
 .schools-banner.is-error { border: 1px solid #f0d0cd; color: #96342b; background: #fdf3f2; }
+.schools-banner.is-success { border: 1px solid #b8dfcd; color: #246a47; background: #f0faf5; }
 .schools-form-error { margin: 0; padding: 10px 12px; border: 1px solid #f0d0cd; border-radius: 9px; color: #96342b; background: #fdf3f2; font-size: 12px; }
 
 .school-name-cell { display: flex; align-items: center; gap: 11px; }

@@ -17,12 +17,15 @@ import './StaffSection.css'
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
 
 const PAGE_SIZE = 10
+const STAFF_DEPARTMENTS = ['Sciences', 'Languages', 'Humanities'] as const
 
 const STAFF_ROLES: StaffRole[] = [
   'Teacher',
   'Head Teacher',
   'Deputy Head',
   'Administrator',
+  'System Administrator',
+  'School Administrator',
   'Support Staff',
 ]
 
@@ -57,6 +60,7 @@ export function StaffSection() {
   const [formValues, setFormValues] = useState<StaffInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
 
   const fetchStaff = () => {
     setIsLoading(true)
@@ -136,6 +140,7 @@ export function StaffSection() {
     setSelectedStaff(null)
     setFormValues(EMPTY_FORM)
     setActionError(null)
+    setActionNotice(null)
     setModalMode('create')
   }
 
@@ -176,16 +181,23 @@ export function StaffSection() {
 
   const handleSaveStaff = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const submittedForm = new FormData(event.currentTarget)
+    const rawSchoolId = submittedForm.get('school_id')
+    const submittedValues: StaffInput = {
+      ...formValues,
+      school_id: rawSchoolId === null || rawSchoolId === '' ? null : Number(rawSchoolId),
+    }
     setIsSubmitting(true)
     setActionError(null)
 
     try {
       if (modalMode === 'create') {
-        const created = await createStaff(formValues)
+        const created = await createStaff(submittedValues)
         setStaffMembers((previous) => [created, ...previous])
         setCurrentPage(1)
+        setActionNotice(`Staff account created. Initial password: 1234. Sign in with ${created.staff_number}, phone, or email.`)
       } else if (modalMode === 'edit' && selectedStaff) {
-        const updated = await updateStaff(selectedStaff.id, formValues)
+        const updated = await updateStaff(selectedStaff.id, submittedValues)
         setStaffMembers((previous) =>
           previous.map((item) => (item.id === updated.id ? updated : item)),
         )
@@ -309,6 +321,8 @@ export function StaffSection() {
             </button>
           </div>
         )}
+
+        {actionNotice && <div className="schools-banner is-success" role="status">{actionNotice}</div>}
 
         <div className="schools-table-wrap">
           <table className="schools-table">
@@ -458,22 +472,10 @@ export function StaffSection() {
                   <input
                     maxLength={120}
                     onChange={(event) => setFormValues({ ...formValues, full_name: event.target.value })}
-                    placeholder="e.g. Grace Banda"
+                    placeholder="e.g. Chimtika I"
                     required
                     type="text"
                     value={formValues.full_name}
-                  />
-                </label>
-
-                <label className="form-field">
-                  <span>Staff number</span>
-                  <input
-                    maxLength={40}
-                    onChange={(event) => setFormValues({ ...formValues, staff_number: event.target.value })}
-                    placeholder="e.g. STF-001"
-                    required
-                    type="text"
-                    value={formValues.staff_number}
                   />
                 </label>
 
@@ -491,13 +493,16 @@ export function StaffSection() {
 
                 <label className="form-field">
                   <span>Department</span>
-                  <input
-                    maxLength={100}
+                  <select
+                    required
                     onChange={(event) => setFormValues({ ...formValues, department: event.target.value })}
-                    placeholder="e.g. Sciences"
-                    type="text"
                     value={formValues.department}
-                  />
+                  >
+                    <option value="" disabled>Select a department</option>
+                    {STAFF_DEPARTMENTS.map((department) => (
+                      <option key={department} value={department}>{department}</option>
+                    ))}
+                  </select>
                 </label>
 
                 <label className="form-field">
@@ -515,13 +520,15 @@ export function StaffSection() {
                 <label className="form-field form-field-wide">
                   <span>Assigned school</span>
                   <select
+                    name="school_id"
+                    required={modalMode === 'create'}
                     onChange={(event) => {
                       const raw = event.target.value
                       setFormValues({ ...formValues, school_id: raw === '' ? null : Number(raw) })
                     }}
                     value={formValues.school_id ?? ''}
                   >
-                    <option value="">Unassigned</option>
+                    {modalMode === 'edit' && <option value="">Unassigned</option>}
                     {schools.map((school) => (
                       <option key={school.id} value={school.id}>
                         {school.name} ({school.code})

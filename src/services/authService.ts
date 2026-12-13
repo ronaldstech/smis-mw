@@ -12,12 +12,12 @@ interface LoginResponse {
   user: AuthenticatedUser
 }
 
-export async function signIn(email: string, password: string): Promise<AuthenticatedUser> {
+export async function signIn(identifier: string, password: string): Promise<AuthenticatedUser> {
   const response = await fetch(API_ENDPOINTS.auth, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ identifier, password }),
   })
 
   const result = await response.json().catch(() => null) as LoginResponse | null

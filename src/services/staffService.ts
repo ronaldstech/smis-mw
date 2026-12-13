@@ -1,6 +1,13 @@
 import { API_ENDPOINTS } from '../config/api'
 
-export type StaffRole = 'Teacher' | 'Head Teacher' | 'Deputy Head' | 'Administrator' | 'Support Staff'
+export type StaffRole =
+  | 'Teacher'
+  | 'Head Teacher'
+  | 'Deputy Head'
+  | 'Administrator'
+  | 'System Administrator'
+  | 'School Administrator'
+  | 'Support Staff'
 export type StaffStatus = 'Active' | 'On Leave' | 'Inactive'
 
 export interface StaffRecord {

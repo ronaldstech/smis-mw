@@ -21,8 +21,25 @@
 .admin-topbar { position: sticky; z-index: 3; top: 0; display: flex; height: 72px; padding: 0 42px; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8ece7; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); }
 .breadcrumbs { display: flex; align-items: center; gap: 10px; color: #9aa39c; font-size: 12px; }
 .breadcrumbs strong { color: #435248; font-weight: 600; }
-.topbar-user { display: flex; align-items: center; gap: 10px; color: #48564c; font-size: 12px; font-weight: 600; }
+.topbar-account { position: relative; }
+.topbar-user { display: flex; padding: 3px 0 3px 6px; align-items: center; gap: 10px; border: 0; border-radius: 9px; color: #48564c; background: transparent; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.topbar-user:hover, .topbar-user[aria-expanded="true"] { color: #28523f; }
 .avatar { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #dce7d9; border-radius: 50%; color: #2c5a3c; background: #edf4e9; font-size: 13px; font-weight: 700; }
+.account-chevron { color: #829087; font-size: 17px; line-height: 1; }
+.account-dropdown { position: absolute; z-index: 8; top: calc(100% + 10px); right: 0; display: grid; width: 176px; padding: 6px; border: 1px solid #e6ebe5; border-radius: 11px; background: #fff; box-shadow: 0 12px 30px rgba(28, 48, 35, 0.14); }
+.account-dropdown button { padding: 10px 11px; border: 0; border-radius: 7px; color: #45554a; background: transparent; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.account-dropdown button:hover { background: #f2f6f1; }
+.account-dropdown .account-logout { margin-top: 4px; border-top: 1px solid #edf0ec; border-radius: 0 0 7px 7px; color: #a43d34; }
+.account-dialog-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; padding: 20px; place-items: center; background: rgba(23, 38, 29, 0.32); }
+.account-dialog { width: min(100%, 420px); padding: 23px; border: 1px solid #e2e9e1; border-radius: 15px; background: #fff; box-shadow: 0 20px 60px rgba(19, 39, 26, 0.18); }
+.account-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.account-dialog-heading h2 { margin: 0; color: #2b3d31; font-size: 18px; font-weight: 650; }
+.account-dialog-heading button { width: 30px; height: 30px; border: 0; border-radius: 7px; color: #68776c; background: #f4f7f3; font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.account-profile-details { display: grid; gap: 14px; margin: 22px 0 2px; }
+.account-profile-details div { display: grid; gap: 4px; }
+.account-profile-details dt { color: #829087; font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .7px; }
+.account-profile-details dd { margin: 0; color: #36483c; font-size: 13px; overflow-wrap: anywhere; }
+.account-about-copy { margin: 17px 0 2px; color: #68776c; font-size: 13px; line-height: 1.7; }
 .menu-toggle { display: none; padding: 5px; border: 0; color: #45584b; background: none; cursor: pointer; }
 .admin-content { width: min(100%, 1180px); margin: 0 auto; padding: 42px 42px 20px; }
 .dashboard-heading { display: flex; margin-bottom: 28px; align-items: center; justify-content: space-between; gap: 20px; }
