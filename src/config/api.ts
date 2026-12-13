@@ -14,4 +14,12 @@ export const API_ENDPOINTS = {
   staffCreate: `${API_BASE_URL}?action=staff/create`,
   staffUpdate: `${API_BASE_URL}?action=staff/update`,
   staffDelete: `${API_BASE_URL}?action=staff/delete`,
+  students: `${API_BASE_URL}?action=students`,
+  studentCreate: `${API_BASE_URL}?action=students/create`,
+  studentUpdate: `${API_BASE_URL}?action=students/update`,
+  studentDelete: `${API_BASE_URL}?action=students/delete`,
+  classes: `${API_BASE_URL}?action=classes`,
+  classCreate: `${API_BASE_URL}?action=classes/create`,
+  classUpdate: `${API_BASE_URL}?action=classes/update`,
+  classDelete: `${API_BASE_URL}?action=classes/delete`,
 } as const

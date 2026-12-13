@@ -16,7 +16,9 @@ import {
 import type { AuthenticatedUser } from '../../services/authService'
 import { BrandMark, BrandName } from '../branding/Brand'
 import { SchoolsSection } from './SchoolsSection'
+import { StudentsSection } from './StudentsSection'
 import { StaffSection } from './StaffSection'
+import { ClassesSection } from './ClassesSection'
 import './AdminDashboard.css'
 
 type SectionId = 'overview' | 'schools' | 'students' | 'staff' | 'classes' | 'attendance' | 'settings'
@@ -82,7 +84,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
             >
               <span className="nav-glyph" aria-hidden="true"><section.icon size={19} color="currentColor" variant="Linear" /></span>
               {section.label}
-              {section.id !== 'overview' && section.id !== 'schools' && section.id !== 'staff' && (
+              {section.id !== 'overview' && section.id !== 'schools' && section.id !== 'students' && section.id !== 'staff' && section.id !== 'classes' && (
                 <span className="nav-soon">Soon</span>
               )}
             </button>
@@ -126,6 +128,10 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
             <SchoolsSection />
           ) : activeSection === 'staff' ? (
             <StaffSection />
+          ) : activeSection === 'students' ? (
+            <StudentsSection />
+          ) : activeSection === 'classes' ? (
+            <ClassesSection />
           ) : (
             <ModulePlaceholder title={activeItem.label} />
           )}

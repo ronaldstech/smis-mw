@@ -23,7 +23,6 @@ const STAFF_ROLES: StaffRole[] = [
   'Teacher',
   'Head Teacher',
   'Deputy Head',
-  'Administrator',
   'System Administrator',
   'School Administrator',
   'Support Staff',
