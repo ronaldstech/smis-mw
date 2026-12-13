@@ -1,17 +1,34 @@
 import { useState } from 'react'
+import {
+  Activity,
+  ArrowRight2,
+  Book1,
+  Buildings2,
+  CalendarTick,
+  HamburgerMenu,
+  Home2,
+  People,
+  Setting2,
+  ShieldTick,
+  Teacher,
+  Warning2,
+} from 'iconsax-reactjs'
 import type { AuthenticatedUser } from '../../services/authService'
 import { BrandMark, BrandName } from '../branding/Brand'
+import { SchoolsSection } from './SchoolsSection'
 import './AdminDashboard.css'
 
-type SectionId = 'overview' | 'students' | 'staff' | 'classes' | 'attendance' | 'settings'
+type SectionId = 'overview' | 'schools' | 'students' | 'staff' | 'classes' | 'attendance' | 'settings'
+type IconComponent = typeof Home2
 
-const sections: { id: SectionId; label: string; glyph: string }[] = [
-  { id: 'overview', label: 'Overview', glyph: '⌂' },
-  { id: 'students', label: 'Students', glyph: '♧' },
-  { id: 'staff', label: 'Staff', glyph: '♙' },
-  { id: 'classes', label: 'Classes', glyph: '▤' },
-  { id: 'attendance', label: 'Attendance', glyph: '◷' },
-  { id: 'settings', label: 'Settings', glyph: '⚙' },
+const sections: { id: SectionId; label: string; icon: IconComponent }[] = [
+  { id: 'overview', label: 'Overview', icon: Home2 },
+  { id: 'schools', label: 'Schools', icon: Buildings2 },
+  { id: 'students', label: 'Students', icon: People },
+  { id: 'staff', label: 'Staff', icon: Teacher },
+  { id: 'classes', label: 'Classes', icon: Book1 },
+  { id: 'attendance', label: 'Attendance', icon: CalendarTick },
+  { id: 'settings', label: 'Settings', icon: Setting2 },
 ]
 
 interface DashboardProps {
@@ -38,9 +55,9 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
               onClick={() => { setActiveSection(section.id); setMenuOpen(false) }}
               type="button"
             >
-              <span className="nav-glyph" aria-hidden="true">{section.glyph}</span>
+              <span className="nav-glyph" aria-hidden="true"><section.icon size={19} color="currentColor" variant="Linear" /></span>
               {section.label}
-              {section.id !== 'overview' && <span className="nav-soon">Soon</span>}
+              {section.id !== 'overview' && section.id !== 'schools' && <span className="nav-soon">Soon</span>}
             </button>
           ))}
         </nav>
@@ -52,7 +69,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
 
       <section className="admin-main">
         <header className="admin-topbar">
-          <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button">☰</button>
+          <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button"><HamburgerMenu size={22} color="currentColor" variant="Linear" /></button>
           <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeItem.label}</strong></div>
           <div className="topbar-user">
             <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
@@ -63,6 +80,8 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
         <div className="admin-content">
           {activeSection === 'overview' ? (
             <Overview user={user} onOpenSection={setActiveSection} />
+          ) : activeSection === 'schools' ? (
+            <SchoolsSection />
           ) : (
             <ModulePlaceholder title={activeItem.label} />
           )}
@@ -87,7 +106,7 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
 
       <section className="account-overview" aria-label="Administrator account">
         <div className="overview-copy">
-          <span className="overview-icon">✦</span>
+          <span className="overview-icon"><ShieldTick size={23} color="currentColor" variant="Linear" /></span>
           <div>
             <p className="overview-kicker">ADMINISTRATOR ACCOUNT</p>
             <h2>Your workspace is ready</h2>
@@ -103,9 +122,12 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
       <div className="module-grid">
         {sections.slice(1, 5).map((section, index) => (
           <button className="module-card" key={section.id} onClick={() => onOpenSection(section.id)} type="button">
-            <span className={`module-icon module-icon-${index + 1}`}>{section.glyph}</span>
-            <span className="module-card-copy"><strong>{section.label}</strong><small>Management tools coming soon</small></span>
-            <span className="module-arrow" aria-hidden="true">↗</span>
+            <span className={`module-icon module-icon-${index + 1}`}><section.icon size={21} color="currentColor" variant="Linear" /></span>
+            <span className="module-card-copy">
+              <strong>{section.label}</strong>
+              <small>{section.id === 'schools' ? 'Manage school profiles and campuses' : 'Management tools coming soon'}</small>
+            </span>
+            <span className="module-arrow" aria-hidden="true"><ArrowRight2 size={17} color="currentColor" variant="Linear" /></span>
           </button>
         ))}
       </div>
@@ -113,7 +135,7 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
       <section className="activity-panel">
         <div className="activity-heading"><div><h2>Recent activity</h2><p>Updates from across your school</p></div><span className="activity-label">LIVE FEED</span></div>
         <div className="empty-activity">
-          <span className="empty-activity-icon">⌁</span>
+          <span className="empty-activity-icon"><Activity size={19} color="currentColor" variant="Linear" /></span>
           <div><strong>No activity to show yet</strong><p>Activity will appear here when school management modules are connected.</p></div>
         </div>
       </section>
@@ -128,7 +150,7 @@ function ModulePlaceholder({ title }: { title: string }) {
       <h1>{title}</h1>
       <p className="module-placeholder-intro">The {title.toLowerCase()} workspace is ready for its next step.</p>
       <div className="module-placeholder-card">
-        <span className="placeholder-icon">✦</span>
+        <span className="placeholder-icon"><Setting2 size={22} color="currentColor" variant="Linear" /></span>
         <h2>Connect {title.toLowerCase()} management</h2>
         <p>This area needs its data tables and backend endpoints before it can display or manage school records.</p>
         <span className="coming-soon-badge">IN DEVELOPMENT</span>
@@ -142,7 +164,7 @@ export function AccessDenied({ user, onSignOut }: DashboardProps) {
     <main className="access-denied-page">
       <section className="access-denied-card">
         <a className="admin-brand access-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
-        <span className="access-lock">!</span>
+        <span className="access-lock"><Warning2 size={22} color="currentColor" variant="Linear" /></span>
         <p className="dashboard-eyebrow">ACCOUNT ACCESS</p>
         <h1>Administrator access required</h1>
         <p>You’re signed in as <strong>{user.name}</strong> with the <strong>{user.role}</strong> role. This workspace is for school administrators.</p>
