@@ -27,6 +27,7 @@ const STAFF_ROLES: StaffRole[] = [
   'School Administrator',
   'Support Staff',
 ]
+const ADMIN_ROLES = ['Administrator', 'System Administrator', 'School Administrator']
 
 const EMPTY_FORM: StaffInput = {
   staff_number: '',
@@ -45,7 +46,7 @@ function getStatusPillClass(status: StaffStatus): string {
   return 'is-inactive'
 }
 
-export function StaffSection() {
+export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boolean }) {
   const [staffMembers, setStaffMembers] = useState<StaffRecord[]>([])
   const [schools, setSchools] = useState<SchoolRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -60,6 +61,9 @@ export function StaffSection() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionNotice, setActionNotice] = useState<string | null>(null)
+  const availableRoles = allowAdminRoles
+    ? STAFF_ROLES
+    : STAFF_ROLES.filter((role) => role !== 'System Administrator' && role !== 'School Administrator')
 
   const fetchStaff = () => {
     setIsLoading(true)
@@ -292,7 +296,7 @@ export function StaffSection() {
               value={roleFilter}
             >
               <option value="All">All roles</option>
-              {STAFF_ROLES.map((role) => (
+              {availableRoles.map((role) => (
                 <option key={role} value={role}>{role}</option>
               ))}
             </select>
@@ -389,7 +393,7 @@ export function StaffSection() {
                         >
                           <Eye size={16} color="currentColor" variant="Linear" />
                         </button>
-                        <button
+                        {(allowAdminRoles || !ADMIN_ROLES.includes(member.role)) && <button
                           aria-label={`Edit ${member.full_name}`}
                           className="icon-action-btn"
                           onClick={() => openEditModal(member)}
@@ -397,8 +401,8 @@ export function StaffSection() {
                           type="button"
                         >
                           <Edit2 size={16} color="currentColor" variant="Linear" />
-                        </button>
-                        <button
+                        </button>}
+                        {(allowAdminRoles || !ADMIN_ROLES.includes(member.role)) && <button
                           aria-label={`Delete ${member.full_name}`}
                           className="icon-action-btn is-danger"
                           onClick={() => openDeleteModal(member)}
@@ -406,7 +410,7 @@ export function StaffSection() {
                           type="button"
                         >
                           <Trash size={16} color="currentColor" variant="Linear" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>
@@ -481,10 +485,17 @@ export function StaffSection() {
                 <label className="form-field">
                   <span>Role</span>
                   <select
-                    onChange={(event) => setFormValues({ ...formValues, role: event.target.value as StaffRole })}
+                    onChange={(event) => {
+                      const role = event.target.value as StaffRole
+                      setFormValues({
+                        ...formValues,
+                        role,
+                        ...(role === 'System Administrator' ? { department: '', school_id: null } : {}),
+                      })
+                    }}
                     value={formValues.role}
                   >
-                    {STAFF_ROLES.map((role) => (
+                    {availableRoles.map((role) => (
                       <option key={role} value={role}>{role}</option>
                     ))}
                   </select>
@@ -493,11 +504,14 @@ export function StaffSection() {
                 <label className="form-field">
                   <span>Department</span>
                   <select
-                    required
+                    disabled={formValues.role === 'System Administrator'}
+                    required={formValues.role !== 'System Administrator'}
                     onChange={(event) => setFormValues({ ...formValues, department: event.target.value })}
-                    value={formValues.department}
+                    value={formValues.role === 'System Administrator' ? '' : formValues.department}
                   >
-                    <option value="" disabled>Select a department</option>
+                    <option value="" disabled={formValues.role !== 'System Administrator'}>
+                      {formValues.role === 'System Administrator' ? 'No department' : 'Select a department'}
+                    </option>
                     {STAFF_DEPARTMENTS.map((department) => (
                       <option key={department} value={department}>{department}</option>
                     ))}
@@ -520,15 +534,18 @@ export function StaffSection() {
                   <span>Assigned school</span>
                   <select
                     name="school_id"
-                    required={modalMode === 'create'}
+                    disabled={formValues.role === 'System Administrator'}
+                    required={formValues.role !== 'System Administrator'}
                     onChange={(event) => {
                       const raw = event.target.value
                       setFormValues({ ...formValues, school_id: raw === '' ? null : Number(raw) })
                     }}
-                    value={formValues.school_id ?? ''}
+                    value={formValues.role === 'System Administrator' ? '' : formValues.school_id ?? ''}
                   >
-                    {modalMode === 'edit' && <option value="">Unassigned</option>}
-                    {schools.map((school) => (
+                    <option value="" disabled={formValues.role !== 'System Administrator'}>
+                      {formValues.role === 'System Administrator' ? 'No school assignment' : 'Select a school'}
+                    </option>
+                    {formValues.role !== 'System Administrator' && schools.map((school) => (
                       <option key={school.id} value={school.id}>
                         {school.name} ({school.code})
                       </option>
@@ -606,9 +623,9 @@ export function StaffSection() {
 
             <div className="schools-modal-actions">
               <button className="schools-secondary-btn" onClick={closeModal} type="button">Close</button>
-              <button className="schools-primary-btn" onClick={() => openEditModal(selectedStaff)} type="button">
+              {(allowAdminRoles || !ADMIN_ROLES.includes(selectedStaff.role)) && <button className="schools-primary-btn" onClick={() => openEditModal(selectedStaff)} type="button">
                 Edit staff
-              </button>
+              </button>}
             </div>
           </div>
         </div>

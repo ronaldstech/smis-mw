@@ -22,4 +22,8 @@ export const API_ENDPOINTS = {
   classCreate: `${API_BASE_URL}?action=classes/create`,
   classUpdate: `${API_BASE_URL}?action=classes/update`,
   classDelete: `${API_BASE_URL}?action=classes/delete`,
+  academicYears: `${API_BASE_URL}?action=academic-years`,
+  academicYearCreate: `${API_BASE_URL}?action=academic-years/create`,
+  academicYearUpdate: `${API_BASE_URL}?action=academic-years/update`,
+  academicYearDelete: `${API_BASE_URL}?action=academic-years/delete`,
 } as const

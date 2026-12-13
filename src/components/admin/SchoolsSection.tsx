@@ -28,7 +28,7 @@ const EMPTY_FORM: SchoolInput = {
   status: 'Active',
 }
 
-export function SchoolsSection() {
+export function SchoolsSection({ canManageSchools = true }: { canManageSchools?: boolean }) {
   const [schools, setSchools] = useState<SchoolRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -208,10 +208,9 @@ export function SchoolsSection() {
           <h1>Schools</h1>
           <p className="schools-subtitle">Manage registered schools, campuses, and leadership contacts.</p>
         </div>
-        <button className="schools-primary-btn" onClick={openCreateModal} type="button">
-          <Add size={18} color="currentColor" variant="Linear" />
-          Add school
-        </button>
+        {canManageSchools && <button className="schools-primary-btn" onClick={openCreateModal} type="button">
+          <Add size={18} color="currentColor" variant="Linear" /> Add school
+        </button>}
       </div>
 
       <div className="schools-stats" aria-label="Schools summary">
@@ -365,7 +364,7 @@ export function SchoolsSection() {
                         >
                           <Edit2 size={16} color="currentColor" variant="Linear" />
                         </button>
-                        <button
+                        {canManageSchools && <button
                           aria-label={`Delete ${school.name}`}
                           className="icon-action-btn is-danger"
                           onClick={() => openDeleteModal(school)}
@@ -373,7 +372,7 @@ export function SchoolsSection() {
                           type="button"
                         >
                           <Trash size={16} color="currentColor" variant="Linear" />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

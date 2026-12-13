@@ -5,6 +5,7 @@ export interface AuthenticatedUser {
   name: string
   email: string
   role: string
+  school_id?: number | null
 }
 
 interface LoginResponse {
@@ -52,6 +53,6 @@ export async function signOut(): Promise<void> {
 }
 
 export function isAdministrator(user: AuthenticatedUser): boolean {
-  return user.role.trim().toLowerCase() === 'admin'
+  return ['admin', 'system_admin', 'school_admin'].includes(user.role.trim().toLowerCase())
 }
 

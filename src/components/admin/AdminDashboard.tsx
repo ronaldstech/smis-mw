@@ -19,9 +19,10 @@ import { SchoolsSection } from './SchoolsSection'
 import { StudentsSection } from './StudentsSection'
 import { StaffSection } from './StaffSection'
 import { ClassesSection } from './ClassesSection'
+import { AcademicsSection } from './AcademicsSection'
 import './AdminDashboard.css'
 
-type SectionId = 'overview' | 'schools' | 'students' | 'staff' | 'classes' | 'attendance' | 'settings'
+type SectionId = 'overview' | 'schools' | 'students' | 'staff' | 'classes' | 'academics' | 'attendance' | 'settings'
 type IconComponent = typeof Home2
 
 const sections: { id: SectionId; label: string; icon: IconComponent }[] = [
@@ -30,6 +31,7 @@ const sections: { id: SectionId; label: string; icon: IconComponent }[] = [
   { id: 'students', label: 'Students', icon: People },
   { id: 'staff', label: 'Staff', icon: Teacher },
   { id: 'classes', label: 'Classes', icon: Book1 },
+  { id: 'academics', label: 'Academics', icon: Book1 },
   { id: 'attendance', label: 'Attendance', icon: CalendarTick },
   { id: 'settings', label: 'Settings', icon: Setting2 },
 ]
@@ -84,14 +86,14 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
             >
               <span className="nav-glyph" aria-hidden="true"><section.icon size={19} color="currentColor" variant="Linear" /></span>
               {section.label}
-              {section.id !== 'overview' && section.id !== 'schools' && section.id !== 'students' && section.id !== 'staff' && section.id !== 'classes' && (
+              {section.id === 'attendance' && (
                 <span className="nav-soon">Soon</span>
               )}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-status"><span /> Admin access enabled</div>
+          <div className="sidebar-status"><span />{user.role.trim().toLowerCase() === 'school_admin' ? ' School access enabled' : ' Admin access enabled'}</div>
           <button className="sidebar-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
         </div>
       </aside>
@@ -125,13 +127,15 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
           {activeSection === 'overview' ? (
             <Overview user={user} onOpenSection={setActiveSection} />
           ) : activeSection === 'schools' ? (
-            <SchoolsSection />
+            <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'staff' ? (
-            <StaffSection />
+            <StaffSection allowAdminRoles={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'students' ? (
             <StudentsSection />
           ) : activeSection === 'classes' ? (
             <ClassesSection />
+          ) : activeSection === 'academics' ? (
+            <AcademicsSection user={user} />
           ) : (
             <ModulePlaceholder title={activeItem.label} />
           )}
@@ -195,7 +199,7 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
         <div><h2>School management</h2><p>Choose an area to continue setting up your workspace.</p></div>
       </div>
       <div className="module-grid">
-        {sections.slice(1, 5).map((section, index) => (
+        {sections.filter((section) => ['schools', 'students', 'staff', 'classes', 'academics'].includes(section.id)).map((section, index) => (
           <button className="module-card" key={section.id} onClick={() => onOpenSection(section.id)} type="button">
             <span className={`module-icon module-icon-${index + 1}`}><section.icon size={21} color="currentColor" variant="Linear" /></span>
             <span className="module-card-copy">
@@ -205,6 +209,8 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
                   ? 'Manage school profiles and campuses'
                   : section.id === 'staff'
                     ? 'Manage teachers and school staff'
+                    : section.id === 'academics'
+                      ? 'Manage academic years and school calendars'
                     : 'Management tools coming soon'}
               </small>
             </span>
