@@ -139,3 +139,13 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-sidebar, .module-card, .loading-spinner { transition: none; animation: none; }
 }
+
+/* Submenu navigation */
+.nav-group { display: grid; gap: 4px; }
+.nav-group-toggle { width: 100%; }
+.nav-caret { margin-left: auto; display: grid; place-items: center; color: #8a968d; transition: transform 160ms ease; }
+.nav-caret.is-open { transform: rotate(180deg); }
+.nav-submenu { display: grid; gap: 3px; margin: 2px 0 4px 12px; padding-left: 12px; border-left: 1px solid #e6ece5; }
+.nav-subitem { min-height: 38px; padding: 0 10px; font-size: 12px; gap: 10px; }
+.nav-subitem .nav-glyph { width: 20px; height: 20px; }
+.admin-nav { overflow-y: auto; padding-right: 2px; }

@@ -1,16 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
+  ArrowDown2,
   ArrowRight2,
+  Award,
   Book1,
+  BookSaved,
   Buildings2,
-  CalendarTick,
+  Calendar,
+  Chart,
   HamburgerMenu,
   Home2,
   People,
   Setting2,
   ShieldTick,
   Teacher,
+  UserTick,
   Warning2,
 } from 'iconsax-reactjs'
 import type { AuthenticatedUser } from '../../services/authService'
@@ -22,19 +27,61 @@ import { ClassesSection } from './ClassesSection'
 import { AcademicsSection } from './AcademicsSection'
 import './AdminDashboard.css'
 
-type SectionId = 'overview' | 'schools' | 'students' | 'staff' | 'classes' | 'academics' | 'attendance' | 'settings'
+type SectionId =
+  | 'dashboard'
+  | 'schools'
+  | 'students'
+  | 'staff'
+  | 'subject-teachers'
+  | 'classes'
+  | 'academic-years'
+  | 'subjects'
+  | 'grading-key'
+  | 'results'
+  | 'settings'
+
 type IconComponent = typeof Home2
 
-const sections: { id: SectionId; label: string; icon: IconComponent }[] = [
-  { id: 'overview', label: 'Overview', icon: Home2 },
+type NavItem = {
+  id: SectionId
+  label: string
+  icon: IconComponent
+  children?: { id: SectionId; label: string; icon: IconComponent }[]
+}
+
+const navItems: NavItem[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: Home2 },
   { id: 'schools', label: 'Schools', icon: Buildings2 },
   { id: 'students', label: 'Students', icon: People },
   { id: 'staff', label: 'Staff', icon: Teacher },
-  { id: 'classes', label: 'Classes', icon: Book1 },
-  { id: 'academics', label: 'Academics', icon: Book1 },
-  { id: 'attendance', label: 'Attendance', icon: CalendarTick },
+  {
+    id: 'academic-years',
+    label: 'Academics',
+    icon: Book1,
+    children: [
+      { id: 'subject-teachers', label: 'Subject Teachers', icon: UserTick },
+      { id: 'classes', label: 'Classes', icon: Book1 },
+      { id: 'academic-years', label: 'Academic Years', icon: Calendar },
+      { id: 'subjects', label: 'Subjects', icon: BookSaved },
+      { id: 'grading-key', label: 'Grading Key', icon: Award },
+    ],
+  },
+  { id: 'results', label: 'Results', icon: Chart },
   { id: 'settings', label: 'Settings', icon: Setting2 },
 ]
+
+const academicsChildIds = new Set<SectionId>(['subject-teachers', 'classes', 'academic-years', 'subjects', 'grading-key'])
+
+function findActiveLabel(activeSection: SectionId): string {
+  for (const item of navItems) {
+    if (item.id === activeSection && !item.children) return item.label
+    if (item.children) {
+      const child = item.children.find((c) => c.id === activeSection)
+      if (child) return child.label
+    }
+  }
+  return 'Dashboard'
+}
 
 interface DashboardProps {
   user: AuthenticatedUser
@@ -42,12 +89,12 @@ interface DashboardProps {
 }
 
 export function AdminDashboard({ user, onSignOut }: DashboardProps) {
-  const [activeSection, setActiveSection] = useState<SectionId>('overview')
+  const [activeSection, setActiveSection] = useState<SectionId>('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [academicsOpen, setAcademicsOpen] = useState(true)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [accountDialog, setAccountDialog] = useState<'profile' | 'about' | null>(null)
   const accountMenuRef = useRef<HTMLDivElement>(null)
-  const activeItem = sections.find((section) => section.id === activeSection) ?? sections[0]
 
   useEffect(() => {
     if (!accountMenuOpen && !accountDialog) return
@@ -70,27 +117,70 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
     }
   }, [accountMenuOpen, accountDialog])
 
+  const activeLabel = findActiveLabel(activeSection)
+
+  const openSection = (section: SectionId) => {
+    setActiveSection(section)
+    setMenuOpen(false)
+    if (academicsChildIds.has(section)) setAcademicsOpen(true)
+  }
+
   return (
     <main className="admin-shell">
       <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
         <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
         <div className="sidebar-label">WORKSPACE</div>
         <nav className="admin-nav" aria-label="Admin navigation">
-          {sections.map((section) => (
-            <button
-              aria-current={activeSection === section.id ? 'page' : undefined}
-              className={`admin-nav-item${activeSection === section.id ? ' is-active' : ''}`}
-              key={section.id}
-              onClick={() => { setActiveSection(section.id); setMenuOpen(false) }}
-              type="button"
-            >
-              <span className="nav-glyph" aria-hidden="true"><section.icon size={19} color="currentColor" variant="Linear" /></span>
-              {section.label}
-              {section.id === 'attendance' && (
-                <span className="nav-soon">Soon</span>
-              )}
-            </button>
-          ))}
+          {navItems.map((item) => {
+            if (item.children) {
+              const isGroupActive = academicsChildIds.has(activeSection)
+              return (
+                <div className="nav-group" key={item.label}>
+                  <button
+                    aria-expanded={academicsOpen}
+                    className={`admin-nav-item nav-group-toggle${isGroupActive ? ' is-active' : ''}`}
+                    onClick={() => setAcademicsOpen((open) => !open)}
+                    type="button"
+                  >
+                    <span className="nav-glyph" aria-hidden="true"><item.icon size={19} color="currentColor" variant="Linear" /></span>
+                    {item.label}
+                    <span className={`nav-caret${academicsOpen ? ' is-open' : ''}`} aria-hidden="true">
+                      <ArrowDown2 size={15} color="currentColor" variant="Linear" />
+                    </span>
+                  </button>
+                  {academicsOpen && (
+                    <div className="nav-submenu">
+                      {item.children.map((child) => (
+                        <button
+                          aria-current={activeSection === child.id ? 'page' : undefined}
+                          className={`admin-nav-item nav-subitem${activeSection === child.id ? ' is-active' : ''}`}
+                          key={child.id}
+                          onClick={() => openSection(child.id)}
+                          type="button"
+                        >
+                          <span className="nav-glyph" aria-hidden="true"><child.icon size={17} color="currentColor" variant="Linear" /></span>
+                          {child.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            }
+
+            return (
+              <button
+                aria-current={activeSection === item.id ? 'page' : undefined}
+                className={`admin-nav-item${activeSection === item.id ? ' is-active' : ''}`}
+                key={item.id}
+                onClick={() => openSection(item.id)}
+                type="button"
+              >
+                <span className="nav-glyph" aria-hidden="true"><item.icon size={19} color="currentColor" variant="Linear" /></span>
+                {item.label}
+              </button>
+            )
+          })}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-status"><span />{user.role.trim().toLowerCase() === 'school_admin' ? ' School access enabled' : ' Admin access enabled'}</div>
@@ -101,7 +191,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
       <section className="admin-main">
         <header className="admin-topbar">
           <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button"><HamburgerMenu size={22} color="currentColor" variant="Linear" /></button>
-          <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeItem.label}</strong></div>
+          <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeLabel}</strong></div>
           <div className="topbar-account" ref={accountMenuRef}>
             <button
               aria-expanded={accountMenuOpen}
@@ -124,22 +214,30 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
         </header>
 
         <div className="admin-content">
-          {activeSection === 'overview' ? (
-            <Overview user={user} onOpenSection={setActiveSection} />
+          {activeSection === 'dashboard' ? (
+            <Overview user={user} onOpenSection={openSection} />
           ) : activeSection === 'schools' ? (
             <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'staff' ? (
             <StaffSection allowAdminRoles={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'students' ? (
             <StudentsSection />
+          ) : activeSection === 'subject-teachers' ? (
+            <ModulePlaceholder title="Subject Teachers" description="Assign teachers to subjects and classes for each academic year." />
           ) : activeSection === 'classes' ? (
             <ClassesSection />
-          ) : activeSection === 'academics' ? (
+          ) : activeSection === 'academic-years' ? (
             <AcademicsSection user={user} />
+          ) : activeSection === 'subjects' ? (
+            <ModulePlaceholder title="Subjects" description="Define the subjects offered and organize them for your school." />
+          ) : activeSection === 'grading-key' ? (
+            <ModulePlaceholder title="Grading Key" description="Set grade boundaries and marks used when computing results." />
+          ) : activeSection === 'results' ? (
+            <ModulePlaceholder title="Results" description="Record, review, and publish student results." />
           ) : (
-            <ModulePlaceholder title={activeItem.label} />
+            <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
           )}
-          <footer className="admin-footer">© {new Date().getFullYear()} SMIS-MW <span>School Management Information System</span></footer>
+          <footer className="admin-footer">Ac {new Date().getFullYear()} SMIS-MW <span>School Management Information System</span></footer>
         </div>
       </section>
       {accountDialog && (
@@ -153,7 +251,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
           >
             <div className="account-dialog-heading">
               <h2 id="account-dialog-title">{accountDialog === 'profile' ? 'Profile' : 'About SMIS-MW'}</h2>
-              <button aria-label="Close dialog" onClick={() => setAccountDialog(null)} type="button">×</button>
+              <button aria-label="Close dialog" onClick={() => setAccountDialog(null)} type="button">A-</button>
             </div>
             {accountDialog === 'profile' ? (
               <dl className="account-profile-details">
@@ -178,7 +276,7 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
         <div>
           <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
           <h1>Good day, {user.name.split(' ')[0]}</h1>
-          <p>Here’s your school workspace at a glance.</p>
+          <p>Here is your school workspace at a glance.</p>
         </div>
         <div className="date-chip"><span className="date-dot" /> Admin workspace</div>
       </div>
@@ -199,20 +297,18 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
         <div><h2>School management</h2><p>Choose an area to continue setting up your workspace.</p></div>
       </div>
       <div className="module-grid">
-        {sections.filter((section) => ['schools', 'students', 'staff', 'classes', 'academics'].includes(section.id)).map((section, index) => (
+        {([
+          { id: 'schools' as SectionId, label: 'Schools', icon: Buildings2, description: 'Manage school profiles and campuses' },
+          { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Manage student records and enrollment' },
+          { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage teachers and school staff' },
+          { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Manage academic years, subjects, and grading' },
+          { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Record and review student results' },
+        ]).map((section, index) => (
           <button className="module-card" key={section.id} onClick={() => onOpenSection(section.id)} type="button">
-            <span className={`module-icon module-icon-${index + 1}`}><section.icon size={21} color="currentColor" variant="Linear" /></span>
+            <span className={`module-icon module-icon-${(index % 4) + 1}`}><section.icon size={21} color="currentColor" variant="Linear" /></span>
             <span className="module-card-copy">
               <strong>{section.label}</strong>
-              <small>
-                {section.id === 'schools'
-                  ? 'Manage school profiles and campuses'
-                  : section.id === 'staff'
-                    ? 'Manage teachers and school staff'
-                    : section.id === 'academics'
-                      ? 'Manage academic years and school calendars'
-                    : 'Management tools coming soon'}
-              </small>
+              <small>{section.description}</small>
             </span>
             <span className="module-arrow" aria-hidden="true"><ArrowRight2 size={17} color="currentColor" variant="Linear" /></span>
           </button>
@@ -230,16 +326,16 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
   )
 }
 
-function ModulePlaceholder({ title }: { title: string }) {
+function ModulePlaceholder({ title, description }: { title: string; description: string }) {
   return (
     <section className="module-placeholder">
       <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
       <h1>{title}</h1>
-      <p className="module-placeholder-intro">The {title.toLowerCase()} workspace is ready for its next step.</p>
+      <p className="module-placeholder-intro">{description}</p>
       <div className="module-placeholder-card">
         <span className="placeholder-icon"><Setting2 size={22} color="currentColor" variant="Linear" /></span>
-        <h2>Connect {title.toLowerCase()} management</h2>
-        <p>This area needs its data tables and backend endpoints before it can display or manage school records.</p>
+        <h2>{title} workspace</h2>
+        <p>This module is part of the SMIS-MW system plan and will be connected next.</p>
         <span className="coming-soon-badge">IN DEVELOPMENT</span>
       </div>
     </section>
@@ -254,7 +350,7 @@ export function AccessDenied({ user, onSignOut }: DashboardProps) {
         <span className="access-lock"><Warning2 size={22} color="currentColor" variant="Linear" /></span>
         <p className="dashboard-eyebrow">ACCOUNT ACCESS</p>
         <h1>Administrator access required</h1>
-        <p>You’re signed in as <strong>{user.name}</strong> with the <strong>{user.role}</strong> role. This workspace is for school administrators.</p>
+        <p>You are signed in as <strong>{user.name}</strong> with the <strong>{user.role}</strong> role. This workspace is for school administrators.</p>
         <button className="access-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
       </section>
     </main>
