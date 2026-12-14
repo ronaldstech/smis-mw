@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
+import { withSchoolMode } from './schoolMode'
 
 export type SchoolType = 'Primary' | 'Secondary' | 'Combined'
 export type SchoolStatus = 'Active' | 'Inactive'
@@ -31,7 +32,7 @@ interface SchoolMutationResponse {
 }
 
 export async function listSchools(): Promise<SchoolRecord[]> {
-  const response = await fetch(API_ENDPOINTS.schools, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.schools), {
     headers: { Accept: 'application/json' },
     credentials: 'include',
   })
@@ -44,7 +45,7 @@ export async function listSchools(): Promise<SchoolRecord[]> {
 }
 
 export async function createSchool(input: SchoolInput): Promise<SchoolRecord> {
-  const response = await fetch(API_ENDPOINTS.schoolCreate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.schoolCreate), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
@@ -62,7 +63,7 @@ export async function createSchool(input: SchoolInput): Promise<SchoolRecord> {
 }
 
 export async function updateSchool(id: number, input: SchoolInput): Promise<SchoolRecord> {
-  const response = await fetch(API_ENDPOINTS.schoolUpdate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.schoolUpdate), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
@@ -80,7 +81,7 @@ export async function updateSchool(id: number, input: SchoolInput): Promise<Scho
 }
 
 export async function deleteSchool(id: number): Promise<void> {
-  const response = await fetch(API_ENDPOINTS.schoolDelete, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.schoolDelete), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',

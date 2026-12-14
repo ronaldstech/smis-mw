@@ -19,13 +19,15 @@ import {
   Warning2,
 } from 'iconsax-reactjs'
 import type { AuthenticatedUser } from '../../services/authService'
+import { schoolModeLabel, setSchoolMode, type SchoolMode } from '../../services/schoolMode'
+import { useSchoolMode } from '../../services/useSchoolMode'
 import { BrandMark, BrandName } from '../branding/Brand'
 import { SchoolsSection } from './SchoolsSection'
 import { StudentsSection } from './StudentsSection'
 import { StaffSection } from './StaffSection'
 import { ClassesSection } from './ClassesSection'
 import { AcademicsSection } from './AcademicsSection'
-import './AdminDashboard.css'
+import './Dashboard.css'
 
 type SectionId =
   | 'dashboard'
@@ -88,7 +90,8 @@ interface DashboardProps {
   onSignOut: () => Promise<void>
 }
 
-export function AdminDashboard({ user, onSignOut }: DashboardProps) {
+export function Dashboard({ user, onSignOut }: DashboardProps) {
+  const schoolMode = useSchoolMode()
   const [activeSection, setActiveSection] = useState<SectionId>('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [academicsOpen, setAcademicsOpen] = useState(true)
@@ -130,7 +133,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
       <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
         <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
         <div className="sidebar-label">WORKSPACE</div>
-        <nav className="admin-nav" aria-label="Admin navigation">
+        <nav className="admin-nav" aria-label="Workspace navigation">
           {navItems.map((item) => {
             if (item.children) {
               const isGroupActive = academicsChildIds.has(activeSection)
@@ -183,7 +186,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-status"><span />{user.role.trim().toLowerCase() === 'school_admin' ? ' School access enabled' : ' Admin access enabled'}</div>
+          <div className="sidebar-status"><span />{schoolModeLabel(schoolMode)} mode</div>
           <button className="sidebar-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
         </div>
       </aside>
@@ -192,6 +195,23 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
         <header className="admin-topbar">
           <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button"><HamburgerMenu size={22} color="currentColor" variant="Linear" /></button>
           <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeLabel}</strong></div>
+          <div className="topbar-actions">
+            <div className="mode-switch" aria-label="School mode">
+              <span className="mode-switch-label">Mode</span>
+              <div className="mode-switch-buttons" role="group" aria-label="Select school mode">
+                {(['day', 'open'] as SchoolMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`mode-switch-btn${schoolMode === mode ? ' is-active' : ''}`}
+                    aria-pressed={schoolMode === mode}
+                    onClick={() => setSchoolMode(mode)}
+                  >
+                    {schoolModeLabel(mode)}
+                  </button>
+                ))}
+              </div>
+            </div>
           <div className="topbar-account" ref={accountMenuRef}>
             <button
               aria-expanded={accountMenuOpen}
@@ -211,11 +231,12 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
               </div>
             )}
           </div>
+          </div>
         </header>
 
-        <div className="admin-content">
+        <div className="admin-content" key={schoolMode}>
           {activeSection === 'dashboard' ? (
-            <Overview user={user} onOpenSection={openSection} />
+            <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
           ) : activeSection === 'schools' ? (
             <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'staff' ? (
@@ -269,7 +290,7 @@ export function AdminDashboard({ user, onSignOut }: DashboardProps) {
   )
 }
 
-function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSection: (section: SectionId) => void }) {
+function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser; onOpenSection: (section: SectionId) => void; schoolMode: SchoolMode }) {
   return (
     <>
       <div className="dashboard-heading">
@@ -278,16 +299,16 @@ function Overview({ user, onOpenSection }: { user: AuthenticatedUser; onOpenSect
           <h1>Good day, {user.name.split(' ')[0]}</h1>
           <p>Here is your school workspace at a glance.</p>
         </div>
-        <div className="date-chip"><span className="date-dot" /> Admin workspace</div>
+        <div className="date-chip"><span className="date-dot" /> {schoolModeLabel(schoolMode)}</div>
       </div>
 
-      <section className="account-overview" aria-label="Administrator account">
+      <section className="account-overview" aria-label="Account overview">
         <div className="overview-copy">
           <span className="overview-icon"><ShieldTick size={23} color="currentColor" variant="Linear" /></span>
           <div>
-            <p className="overview-kicker">ADMINISTRATOR ACCOUNT</p>
+            <p className="overview-kicker">YOUR ACCOUNT</p>
             <h2>Your workspace is ready</h2>
-            <p>Signed in as {user.email}. You have administrator access to SMIS-MW.</p>
+            <p>Signed in as {user.email}. Your role is <strong>{user.role}</strong>. Current mode: <strong>{schoolModeLabel(schoolMode)}</strong>.</p>
           </div>
         </div>
         <span className="active-badge"><span /> Active session</span>
@@ -349,8 +370,8 @@ export function AccessDenied({ user, onSignOut }: DashboardProps) {
         <a className="admin-brand access-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
         <span className="access-lock"><Warning2 size={22} color="currentColor" variant="Linear" /></span>
         <p className="dashboard-eyebrow">ACCOUNT ACCESS</p>
-        <h1>Administrator access required</h1>
-        <p>You are signed in as <strong>{user.name}</strong> with the <strong>{user.role}</strong> role. This workspace is for school administrators.</p>
+        <h1>Access not available</h1>
+        <p>You are signed in as <strong>{user.name}</strong> with the <strong>{user.role}</strong> role. Your account does not have access to this workspace yet.</p>
         <button className="access-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
       </section>
     </main>

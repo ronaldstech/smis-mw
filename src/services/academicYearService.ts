@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
+import { withSchoolMode } from './schoolMode'
 
 export type AcademicYearStatus = 'Planned' | 'Active' | 'Completed'
 
@@ -8,6 +9,7 @@ export interface AcademicYearRecord {
   school_name: string
   academic_year: number
   year_label: string
+  term: 1 | 2 | 3
   start_date: string
   end_date: string
   status: AcademicYearStatus
@@ -30,22 +32,22 @@ async function request<T>(url: string, body?: object): Promise<T> {
 }
 
 export async function listAcademicYears(): Promise<AcademicYearRecord[]> {
-  const result = await request<YearsResponse>(API_ENDPOINTS.academicYears)
+  const result = await request<YearsResponse>(withSchoolMode(API_ENDPOINTS.academicYears))
   return Array.isArray(result.academic_years) ? result.academic_years : []
 }
 
 export async function createAcademicYear(input: AcademicYearInput): Promise<AcademicYearRecord> {
-  const result = await request<YearsResponse>(API_ENDPOINTS.academicYearCreate, input)
+  const result = await request<YearsResponse>(withSchoolMode(API_ENDPOINTS.academicYearCreate), input)
   if (!result.academic_year) throw new Error('The server returned an invalid academic year response.')
   return result.academic_year
 }
 
 export async function updateAcademicYear(id: number, input: AcademicYearInput): Promise<AcademicYearRecord> {
-  const result = await request<YearsResponse>(API_ENDPOINTS.academicYearUpdate, { id, ...input })
+  const result = await request<YearsResponse>(withSchoolMode(API_ENDPOINTS.academicYearUpdate), { id, ...input })
   if (!result.academic_year) throw new Error('The server returned an invalid academic year response.')
   return result.academic_year
 }
 
 export async function deleteAcademicYear(id: number): Promise<void> {
-  await request<YearsResponse>(API_ENDPOINTS.academicYearDelete, { id })
+  await request<YearsResponse>(withSchoolMode(API_ENDPOINTS.academicYearDelete), { id })
 }

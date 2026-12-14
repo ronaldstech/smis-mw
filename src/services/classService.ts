@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
+import { withSchoolMode } from './schoolMode'
 
 export type ClassStatus = 'Active' | 'Inactive'
 
@@ -29,13 +30,13 @@ async function readResponse<T>(response: Response, fallback: string): Promise<T>
 }
 
 export async function listClasses(): Promise<ClassRecord[]> {
-  const response = await fetch(API_ENDPOINTS.classes, { headers: { Accept: 'application/json' }, credentials: 'include' })
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.classes), { headers: { Accept: 'application/json' }, credentials: 'include' })
   const result = await readResponse<ClassListResponse>(response, 'Unable to load classes.')
   return Array.isArray(result?.classes) ? result.classes : []
 }
 
 export async function createClass(input: ClassInput): Promise<ClassRecord> {
-  const response = await fetch(API_ENDPOINTS.classCreate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.classCreate), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
     body: JSON.stringify(input),
   })
@@ -45,7 +46,7 @@ export async function createClass(input: ClassInput): Promise<ClassRecord> {
 }
 
 export async function updateClass(id: number, input: ClassInput): Promise<ClassRecord> {
-  const response = await fetch(API_ENDPOINTS.classUpdate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.classUpdate), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
     body: JSON.stringify({ id, ...input }),
   })
@@ -55,7 +56,7 @@ export async function updateClass(id: number, input: ClassInput): Promise<ClassR
 }
 
 export async function deleteClass(id: number): Promise<void> {
-  const response = await fetch(API_ENDPOINTS.classDelete, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.classDelete), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
     body: JSON.stringify({ id }),
   })

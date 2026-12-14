@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
+import { withSchoolMode } from './schoolMode'
 
 export type StaffRole =
   | 'Teacher'
@@ -38,7 +39,7 @@ interface StaffMutationResponse {
 }
 
 export async function listStaff(): Promise<StaffRecord[]> {
-  const response = await fetch(API_ENDPOINTS.staff, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.staff), {
     headers: { Accept: 'application/json' },
     credentials: 'include',
   })
@@ -51,7 +52,7 @@ export async function listStaff(): Promise<StaffRecord[]> {
 }
 
 export async function createStaff(input: StaffInput): Promise<StaffRecord> {
-  const response = await fetch(API_ENDPOINTS.staffCreate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.staffCreate), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
@@ -69,7 +70,7 @@ export async function createStaff(input: StaffInput): Promise<StaffRecord> {
 }
 
 export async function updateStaff(id: number, input: StaffInput): Promise<StaffRecord> {
-  const response = await fetch(API_ENDPOINTS.staffUpdate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.staffUpdate), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
@@ -87,7 +88,7 @@ export async function updateStaff(id: number, input: StaffInput): Promise<StaffR
 }
 
 export async function deleteStaff(id: number): Promise<void> {
-  const response = await fetch(API_ENDPOINTS.staffDelete, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.staffDelete), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',

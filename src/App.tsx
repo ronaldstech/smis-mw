@@ -1,9 +1,9 @@
 ﻿import { useEffect, useState } from 'react'
 import './App.css'
-import { AccessDenied, AdminDashboard } from './components/admin/AdminDashboard'
+import { AccessDenied, Dashboard } from './components/dashboard/Dashboard'
 import { LoginForm } from './components/auth/LoginForm'
 import { WelcomePanel } from './components/layout/WelcomePanel'
-import { getCurrentUser, isAdministrator, signOut, type AuthenticatedUser } from './services/authService'
+import { getCurrentUser, hasWorkspaceAccess, signOut, type AuthenticatedUser } from './services/authService'
 
 function App() {
   const [user, setUser] = useState<AuthenticatedUser | null>(null)
@@ -39,8 +39,8 @@ function App() {
     return <main className="session-loading" aria-label="Checking your sign-in"><span className="loading-spinner" /></main>
   }
 
-  if (user && isAdministrator(user)) {
-    return <AdminDashboard user={user} onSignOut={handleSignOut} />
+  if (user && hasWorkspaceAccess(user)) {
+    return <Dashboard user={user} onSignOut={handleSignOut} />
   }
 
   if (user) {

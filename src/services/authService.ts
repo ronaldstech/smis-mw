@@ -52,7 +52,7 @@ export async function signOut(): Promise<void> {
   if (!response.ok) throw new Error('Unable to sign out from the server.')
 }
 
-export function isAdministrator(user: AuthenticatedUser): boolean {
+export function hasWorkspaceAccess(user: AuthenticatedUser): boolean {
   return ['admin', 'system_admin', 'school_admin'].includes(user.role.trim().toLowerCase())
 }
 

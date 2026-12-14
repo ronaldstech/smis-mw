@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
+import { withSchoolMode } from './schoolMode'
 
 export type StudentGender = 'Female' | 'Male' | 'Other'
 export type StudentStatus = 'Active' | 'Inactive' | 'Graduated' | 'Transferred'
@@ -42,7 +43,7 @@ async function parseResponse<T>(response: Response, fallbackMessage: string): Pr
 }
 
 export async function listStudents(): Promise<StudentRecord[]> {
-  const response = await fetch(API_ENDPOINTS.students, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.students), {
     headers: { Accept: 'application/json' },
     credentials: 'include',
   })
@@ -51,7 +52,7 @@ export async function listStudents(): Promise<StudentRecord[]> {
 }
 
 export async function createStudent(input: StudentInput): Promise<StudentRecord> {
-  const response = await fetch(API_ENDPOINTS.studentCreate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.studentCreate), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
@@ -63,7 +64,7 @@ export async function createStudent(input: StudentInput): Promise<StudentRecord>
 }
 
 export async function updateStudent(id: number, input: StudentInput): Promise<StudentRecord> {
-  const response = await fetch(API_ENDPOINTS.studentUpdate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.studentUpdate), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
@@ -75,7 +76,7 @@ export async function updateStudent(id: number, input: StudentInput): Promise<St
 }
 
 export async function deleteStudent(id: number): Promise<void> {
-  const response = await fetch(API_ENDPOINTS.studentDelete, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.studentDelete), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',
