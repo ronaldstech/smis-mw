@@ -1,10 +1,13 @@
 ﻿import { API_ENDPOINTS } from '../config/api'
 import { withSchoolMode } from './schoolMode'
 
+export type GradingLevel = 'senior' | 'junior'
+
 export interface GradingKeyRecord {
   id: number
   school_id: number
   school_name: string
+  level: GradingLevel
   grade: string
   min_score: number
   max_score: number

@@ -8,14 +8,28 @@ import {
   updateGradingKey,
   type GradingKeyInput,
   type GradingKeyRecord,
+  type GradingLevel,
 } from '../../services/gradingKeyService'
 import './SchoolsSection.css'
 
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
 const PAGE_SIZE = 10
+
+const SENIOR_GRADES = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
+const JUNIOR_GRADES = ['A', 'B', 'C', 'D', 'F'] as const
+
+function gradesForLevel(level: GradingLevel): string[] {
+  return level === 'senior' ? [...SENIOR_GRADES] : [...JUNIOR_GRADES]
+}
+
+function inferLevel(grade: string): GradingLevel {
+  return JUNIOR_GRADES.includes(grade.toUpperCase() as (typeof JUNIOR_GRADES)[number]) ? 'junior' : 'senior'
+}
+
 const EMPTY_FORM: GradingKeyInput = {
   school_id: 0,
-  grade: '',
+  level: 'senior',
+  grade: '1',
   min_score: 0,
   max_score: 0,
   remark: '',
@@ -39,7 +53,7 @@ export function GradingKeySection() {
     Promise.all([listGradingKeys(), listSchools()])
       .then(([rows, schoolRows]) => {
         if (cancelled) return
-        setKeys(rows)
+        setKeys(rows.map((row) => ({ ...row, level: row.level ?? inferLevel(row.grade) })))
         setSchools(schoolRows)
       })
       .catch((error: unknown) => {
@@ -55,6 +69,7 @@ export function GradingKeySection() {
       if (!query) return true
       return (
         item.grade.toLowerCase().includes(query) ||
+        (item.level ?? '').toLowerCase().includes(query) ||
         item.remark.toLowerCase().includes(query) ||
         item.school_name.toLowerCase().includes(query) ||
         String(item.min_score).includes(query) ||
@@ -86,10 +101,13 @@ export function GradingKeySection() {
   }
 
   const openEdit = (item: GradingKeyRecord) => {
+    const level = item.level ?? inferLevel(item.grade)
+    const allowed = gradesForLevel(level)
     setSelected(item)
     setForm({
       school_id: item.school_id,
-      grade: item.grade,
+      level,
+      grade: allowed.includes(item.grade) ? item.grade : allowed[0],
       min_score: item.min_score,
       max_score: item.max_score,
       remark: item.remark,
@@ -100,6 +118,15 @@ export function GradingKeySection() {
 
   const openView = (item: GradingKeyRecord) => { setSelected(item); setActionError(null); setModal('view') }
   const openDelete = (item: GradingKeyRecord) => { setSelected(item); setActionError(null); setModal('delete') }
+
+  const handleLevelChange = (level: GradingLevel) => {
+    const allowed = gradesForLevel(level)
+    setForm((previous) => ({
+      ...previous,
+      level,
+      grade: allowed.includes(previous.grade) ? previous.grade : allowed[0],
+    }))
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -112,10 +139,10 @@ export function GradingKeySection() {
     try {
       if (modal === 'edit' && selected) {
         const updated = await updateGradingKey(selected.id, form)
-        setKeys((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+        setKeys((previous) => previous.map((item) => item.id === updated.id ? { ...updated, level: updated.level ?? form.level } : item))
       } else {
         const created = await createGradingKey(form)
-        setKeys((previous) => [created, ...previous])
+        setKeys((previous) => [{ ...created, level: created.level ?? form.level }, ...previous])
       }
       closeModal()
     } catch (error) {
@@ -140,6 +167,8 @@ export function GradingKeySection() {
     }
   }
 
+  const gradeOptions = gradesForLevel(form.level)
+
   return (
     <section className="schools-page" aria-label="Grading key">
       <div className="schools-heading">
@@ -160,22 +189,23 @@ export function GradingKeySection() {
 
       <div className="schools-panel">
         <div className="schools-toolbar">
-          <label className="schools-search"><SearchNormal1 size={16} color="currentColor" variant="Linear" /><input aria-label="Search grading keys" onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search by grade, remark, school, or score..." type="search" value={search} /></label>
+          <label className="schools-search"><SearchNormal1 size={16} color="currentColor" variant="Linear" /><input aria-label="Search grading keys" onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search by grade, level, remark, school, or score..." type="search" value={search} /></label>
         </div>
 
         {loadError && <div className="schools-banner is-error" role="alert">{loadError}</div>}
 
         <div className="schools-table-wrap">
           <table className="schools-table">
-            <thead><tr><th>Grade</th><th>Score range</th><th>Remark</th><th>School</th><th className="actions-col">Actions</th></tr></thead>
+            <thead><tr><th>Grade</th><th>Level</th><th>Score range</th><th>Remark</th><th>School</th><th className="actions-col">Actions</th></tr></thead>
             <tbody>
               {isLoading ? (
-                <tr><td className="schools-empty-cell" colSpan={5}>Loading grading keys...</td></tr>
+                <tr><td className="schools-empty-cell" colSpan={6}>Loading grading keys...</td></tr>
               ) : visible.length === 0 ? (
-                <tr><td className="schools-empty-cell" colSpan={5}>{keys.length === 0 ? 'No grading keys yet. Add your first grade range to get started.' : 'No grading keys match your search.'}</td></tr>
+                <tr><td className="schools-empty-cell" colSpan={6}>{keys.length === 0 ? 'No grading keys yet. Add your first grade range to get started.' : 'No grading keys match your search.'}</td></tr>
               ) : visible.map((item) => (
                 <tr key={item.id}>
                   <td><div className="school-name-cell"><span className="school-row-icon"><Award size={17} color="currentColor" variant="Linear" /></span><div><strong>{item.grade}</strong><small>{item.remark || 'No remark'}</small></div></div></td>
+                  <td><span className="type-pill">{(item.level ?? inferLevel(item.grade)) === 'senior' ? 'Senior' : 'Junior'}</span></td>
                   <td><span className="type-pill">{item.min_score} - {item.max_score}</span></td>
                   <td>{item.remark || '—'}</td>
                   <td>{item.school_name}</td>
@@ -213,10 +243,11 @@ export function GradingKeySection() {
               <form className="schools-form" onSubmit={(event) => void handleSubmit(event)}>
                 <div className="schools-form-grid">
                   <label className="form-field"><span>School</span><select onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={form.school_id || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
-                  <label className="form-field"><span>Grade</span><input onChange={(event) => setForm({ ...form, grade: event.target.value })} placeholder="e.g. A" required value={form.grade} /></label>
+                  <label className="form-field"><span>Level</span><select onChange={(event) => handleLevelChange(event.target.value as GradingLevel)} required value={form.level}><option value="senior">Senior</option><option value="junior">Junior</option></select></label>
+                  <label className="form-field"><span>Grade</span><select onChange={(event) => setForm({ ...form, grade: event.target.value })} required value={form.grade}>{gradeOptions.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
+                  <label className="form-field"><span>Remark</span><input onChange={(event) => setForm({ ...form, remark: event.target.value })} placeholder="e.g. Excellent" required value={form.remark} /></label>
                   <label className="form-field"><span>Minimum score</span><input min={0} max={100} onChange={(event) => setForm({ ...form, min_score: Number(event.target.value) })} required type="number" value={form.min_score} /></label>
                   <label className="form-field"><span>Maximum score</span><input min={0} max={100} onChange={(event) => setForm({ ...form, max_score: Number(event.target.value) })} required type="number" value={form.max_score} /></label>
-                  <label className="form-field form-field-wide"><span>Remark</span><input onChange={(event) => setForm({ ...form, remark: event.target.value })} placeholder="e.g. Excellent" required value={form.remark} /></label>
                 </div>
                 <div className="schools-modal-actions">
                   <button className="schools-secondary-btn" onClick={closeModal} type="button">Cancel</button>
@@ -229,9 +260,10 @@ export function GradingKeySection() {
               <>
                 <dl className="school-detail-grid">
                   <div><dt>Grade</dt><dd>{selected.grade}</dd></div>
-                  <div><dt>School</dt><dd>{selected.school_name}</dd></div>
+                  <div><dt>Level</dt><dd>{(selected.level ?? inferLevel(selected.grade)) === 'senior' ? 'Senior' : 'Junior'}</dd></div>
                   <div><dt>Minimum score</dt><dd>{selected.min_score}</dd></div>
                   <div><dt>Maximum score</dt><dd>{selected.max_score}</dd></div>
+                  <div><dt>School</dt><dd>{selected.school_name}</dd></div>
                   <div className="detail-wide"><dt>Remark</dt><dd>{selected.remark || '—'}</dd></div>
                 </dl>
                 <div className="schools-modal-actions">
