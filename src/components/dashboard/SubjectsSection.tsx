@@ -10,6 +10,7 @@ import {
   type SubjectRecord,
   type SubjectStatus,
 } from '../../services/subjectService'
+import { schoolModeLabel } from '../../services/schoolMode'
 import './SchoolsSection.css'
 
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
@@ -166,16 +167,17 @@ export function SubjectsSection() {
 
         <div className="schools-table-wrap">
           <table className="schools-table">
-            <thead><tr><th>Subject</th><th>Code</th><th>Department</th><th>Status</th><th className="actions-col">Actions</th></tr></thead>
+            <thead><tr><th>Subject</th><th>Code</th><th>School Mode</th><th>Department</th><th>Status</th><th className="actions-col">Actions</th></tr></thead>
             <tbody>
               {isLoading ? (
-                <tr><td className="schools-empty-cell" colSpan={5}>Loading subjects...</td></tr>
+                <tr><td className="schools-empty-cell" colSpan={6}>Loading subjects...</td></tr>
               ) : visible.length === 0 ? (
-                <tr><td className="schools-empty-cell" colSpan={5}>{subjects.length === 0 ? 'No subjects yet. Add your first subject to get started.' : 'No subjects match your search or filter.'}</td></tr>
+                <tr><td className="schools-empty-cell" colSpan={6}>{subjects.length === 0 ? 'No subjects yet. Add your first subject to get started.' : 'No subjects match your search or filter.'}</td></tr>
               ) : visible.map((subject) => (
                 <tr key={subject.id}>
                   <td><div className="school-name-cell"><span className="school-row-icon"><BookSaved size={17} color="currentColor" variant="Linear" /></span><div><strong>{subject.subject_name}</strong><small>{subject.subject_code || '—'}</small></div></div></td>
                   <td><span className="type-pill">{subject.subject_code || '—'}</span></td>
+                  <td><span className="type-pill">{schoolModeLabel(subject.school_mode)}</span></td>
                   <td><span className="type-pill">{subject.department || '—'}</span></td>
                   <td><span className={`status-pill ${subject.status === 'Active' ? 'is-active' : 'is-inactive'}`}><span />{subject.status}</span></td>
                   <td className="actions-col"><div className="row-actions"><button aria-label={`View ${subject.subject_name}`} className="icon-action-btn" onClick={() => openView(subject)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit ${subject.subject_name}`} className="icon-action-btn" onClick={() => openEdit(subject)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete ${subject.subject_name}`} className="icon-action-btn is-danger" onClick={() => openDelete(subject)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>

@@ -1,10 +1,12 @@
-﻿import { API_ENDPOINTS } from '../config/api'
+import { API_ENDPOINTS } from '../config/api'
+import { withSchoolMode, type SchoolMode } from './schoolMode'
 
 export type SubjectStatus = 'Active' | 'Inactive'
 export type SubjectDepartment = 'Sciences' | 'Humanities' | 'Languages'
 
 export interface SubjectRecord {
   id: number
+  school_mode: SchoolMode
   subject_code: string
   subject_name: string
   department: SubjectDepartment
@@ -13,7 +15,7 @@ export interface SubjectRecord {
   updated_at?: string
 }
 
-export type SubjectInput = Omit<SubjectRecord, 'id' | 'created_at' | 'updated_at'>
+export type SubjectInput = Omit<SubjectRecord, 'id' | 'school_mode' | 'created_at' | 'updated_at'>
 
 interface SubjectListResponse { subjects?: SubjectRecord[]; message?: string }
 interface SubjectMutationResponse { subject?: SubjectRecord; message?: string }
@@ -25,13 +27,13 @@ async function readResponse<T>(response: Response, fallback: string): Promise<T>
 }
 
 export async function listSubjects(): Promise<SubjectRecord[]> {
-  const response = await fetch(API_ENDPOINTS.subjects, { headers: { Accept: 'application/json' }, credentials: 'include' })
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.subjects), { headers: { Accept: 'application/json' }, credentials: 'include' })
   const result = await readResponse<SubjectListResponse>(response, 'Unable to load subjects.')
   return Array.isArray(result?.subjects) ? result.subjects : []
 }
 
 export async function createSubject(input: SubjectInput): Promise<SubjectRecord> {
-  const response = await fetch(API_ENDPOINTS.subjectCreate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.subjectCreate), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
     body: JSON.stringify(input),
   })
@@ -41,7 +43,7 @@ export async function createSubject(input: SubjectInput): Promise<SubjectRecord>
 }
 
 export async function updateSubject(id: number, input: SubjectInput): Promise<SubjectRecord> {
-  const response = await fetch(API_ENDPOINTS.subjectUpdate, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.subjectUpdate), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
     body: JSON.stringify({ id, ...input }),
   })
@@ -51,7 +53,7 @@ export async function updateSubject(id: number, input: SubjectInput): Promise<Su
 }
 
 export async function deleteSubject(id: number): Promise<void> {
-  const response = await fetch(API_ENDPOINTS.subjectDelete, {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.subjectDelete), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
     body: JSON.stringify({ id }),
   })
