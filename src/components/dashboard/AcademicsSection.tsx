@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Add, Calendar, CalendarTick, CloseCircle, Edit2, Refresh, SearchNormal1, TickCircle, Trash } from 'iconsax-reactjs'
+import { Add, Calendar, CalendarTick, CloseCircle, Edit2, Refresh, SearchNormal1, Trash } from 'iconsax-reactjs'
 import type { AuthenticatedUser } from '../../services/authService'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import {
@@ -143,11 +143,6 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
     }
   }
 
-  const activeYears = years.filter((year) => year.status === 'Active').length
-  const plannedYears = years.filter((year) => year.status === 'Planned').length
-  const completedYears = years.filter((year) => year.status === 'Completed').length
-  const activeYearLabel = years.find((year) => year.status === 'Active')?.year_label ?? 'Not set'
-
   const normalizedSearch = search.trim().toLowerCase()
   const filteredYears = years.filter((year) => {
     const matchesStatus = statusFilter === 'All' || year.status === statusFilter
@@ -177,53 +172,8 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
         </div>
       </div>
 
-      <div className="academics-stats" aria-label="Academic year summary">
-        <article className="academics-stat">
-          <div className="academics-stat-head">
-            <span className="academics-stat-label">TOTAL YEARS</span>
-            <span className="academics-stat-icon"><Calendar size={16} color="currentColor" variant="Linear" /></span>
-          </div>
-          <strong className="academics-stat-value">{years.length}</strong>
-          <small className="academics-stat-meta">Configured calendars</small>
-        </article>
-        <article className="academics-stat is-active">
-          <div className="academics-stat-head">
-            <span className="academics-stat-label">{isSchoolAdmin ? 'ACTIVE YEAR' : 'ACTIVE YEARS'}</span>
-            <span className="academics-stat-icon"><CalendarTick size={16} color="currentColor" variant="Linear" /></span>
-          </div>
-          <strong className={`academics-stat-value${isSchoolAdmin ? ' is-text' : ''}`}>{isSchoolAdmin ? activeYearLabel : activeYears}</strong>
-          <small className="academics-stat-meta">One active year per school</small>
-        </article>
-        <article className="academics-stat is-planned">
-          <div className="academics-stat-head">
-            <span className="academics-stat-label">PLANNED</span>
-            <span className="academics-stat-icon"><Calendar size={16} color="currentColor" variant="Linear" /></span>
-          </div>
-          <strong className="academics-stat-value">{plannedYears}</strong>
-          <small className="academics-stat-meta">Ready to be activated</small>
-        </article>
-        <article className="academics-stat is-completed">
-          <div className="academics-stat-head">
-            <span className="academics-stat-label">COMPLETED</span>
-            <span className="academics-stat-icon"><TickCircle size={16} color="currentColor" variant="Linear" /></span>
-          </div>
-          <strong className="academics-stat-value">{completedYears}</strong>
-          <small className="academics-stat-meta">Archived school years</small>
-        </article>
-      </div>
 
-      <section className="academics-panel" aria-labelledby="academics-list-heading">
-        <div className="academics-panel-head">
-          <div className="academics-panel-title">
-            <span className="academics-panel-icon is-soft"><CalendarTick size={19} color="currentColor" variant="Linear" /></span>
-            <div>
-              <h2 id="academics-list-heading">Configured years</h2>
-              <p>Review dates, status, and school assignments.</p>
-            </div>
-          </div>
-          <span className="academics-count-pill">{years.length} total</span>
-        </div>
-
+      <section className="academics-panel" aria-label="Academic years list">
         {notice && <div className="academics-banner is-success" role="status">{notice}</div>}
         {error && !modal && <div className="academics-banner is-error" role="alert">{error}</div>}
 
