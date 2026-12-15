@@ -25,7 +25,6 @@ import { BrandMark, BrandName } from '../branding/Brand'
 import { SchoolsSection } from './SchoolsSection'
 import { StudentsSection } from './StudentsSection'
 import { StaffSection } from './StaffSection'
-import { ClassesSection } from './ClassesSection'
 import { SubjectsSection } from './SubjectsSection'
 import { AcademicsSection } from './AcademicsSection'
 import './Dashboard.css'
@@ -36,7 +35,6 @@ type SectionId =
   | 'students'
   | 'staff'
   | 'subject-teachers'
-  | 'classes'
   | 'academic-years'
   | 'subjects'
   | 'grading-key'
@@ -63,7 +61,6 @@ const navItems: NavItem[] = [
     icon: Book1,
     children: [
       { id: 'subject-teachers', label: 'Subject Teachers', icon: UserTick },
-      { id: 'classes', label: 'Classes', icon: Book1 },
       { id: 'academic-years', label: 'Academic Years', icon: Calendar },
       { id: 'subjects', label: 'Subjects', icon: BookSaved },
       { id: 'grading-key', label: 'Grading Key', icon: Award },
@@ -73,7 +70,7 @@ const navItems: NavItem[] = [
   { id: 'settings', label: 'Settings', icon: Setting2 },
 ]
 
-const academicsChildIds = new Set<SectionId>(['subject-teachers', 'classes', 'academic-years', 'subjects', 'grading-key'])
+const academicsChildIds = new Set<SectionId>(['subject-teachers', 'academic-years', 'subjects', 'grading-key'])
 
 function findActiveLabel(activeSection: SectionId): string {
   for (const item of navItems) {
@@ -245,9 +242,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           ) : activeSection === 'students' ? (
             <StudentsSection />
           ) : activeSection === 'subject-teachers' ? (
-            <ModulePlaceholder title="Subject Teachers" description="Assign teachers to subjects and classes for each academic year." />
-          ) : activeSection === 'classes' ? (
-            <ClassesSection />
+            <ModulePlaceholder title="Subject Teachers" description="Assign teachers to subjects for each academic year." />
           ) : activeSection === 'academic-years' ? (
             <AcademicsSection user={user} />
           ) : activeSection === 'subjects' ? (
