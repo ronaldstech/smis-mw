@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Add, CloseCircle, Edit2, Eye, People, SearchNormal1, Trash } from 'iconsax-reactjs'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import {
@@ -16,6 +16,27 @@ import './StudentsSection.css'
 
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
 const PAGE_SIZE = 10
+const STUDENT_CLASSES = ['Form 1', 'Form 2', 'Form 3', 'Form 4'] as const
+const IMPORT_HEADERS = ['first_name', 'last_name', 'middle_name', 'gender', 'date_of_birth', 'grade', 'school_code', 'guardian_name', 'guardian_phone', 'email']
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (char === '"' && quoted && text[index + 1] === '"') { cell += '"'; index += 1 }
+    else if (char === '"') quoted = !quoted
+    else if (char === ',' && !quoted) { row.push(cell); cell = '' }
+    else if ((char === '\n' || char === '\r') && !quoted) {
+      if (char === '\r' && text[index + 1] === '\n') index += 1
+      row.push(cell); rows.push(row); row = []; cell = ''
+    } else cell += char
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row) }
+  return rows
+}
 const EMPTY_FORM: StudentInput = {
   first_name: '',
   last_name: '',
@@ -49,6 +70,63 @@ export function StudentsSection() {
   const [selected, setSelected] = useState<StudentRecord | null>(null)
   const [form, setForm] = useState<StudentInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [importMessage, setImportMessage] = useState<string | null>(null)
+  const [isImporting, setIsImporting] = useState(false)
+  const importInput = useRef<HTMLInputElement>(null)
+
+  const downloadTemplate = () => {
+    const csv = `${IMPORT_HEADERS.join(',')}\r\n${Array(IMPORT_HEADERS.length).fill('').join(',')}\r\n`
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'student-import-template.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importStudents = async (file: File) => {
+    setIsImporting(true)
+    setImportMessage(null)
+    try {
+      const text = (await file.text()).replace(/^\uFEFF/, '')
+      const rows = parseCsv(text)
+      if (rows.length < 2) throw new Error('The file has no student rows.')
+      const headers = rows[0].map((value) => value.trim().toLowerCase())
+      const missing = IMPORT_HEADERS.filter((header) => !headers.includes(header))
+      if (missing.length) throw new Error(`Missing columns: ${missing.join(', ')}.`)
+      const schoolByCode = new Map(schools.map((school) => [school.code.trim().toLowerCase(), school]))
+      let added = 0
+      const errors: string[] = []
+      for (let index = 1; index < rows.length; index += 1) {
+        const cells = rows[index]
+        if (cells.every((cell) => !cell.trim())) continue
+        const value = (key: string) => cells[headers.indexOf(key)]?.trim() ?? ''
+        const rowNumber = index + 1
+        const school = schoolByCode.get(value('school_code').toLowerCase())
+        const gender = value('gender') || 'Female'
+        const grade = value('grade')
+        if (!value('first_name') || !value('last_name')) { errors.push(`Row ${rowNumber}: first_name and last_name are required.`); continue }
+        if (!STUDENT_CLASSES.includes(grade as typeof STUDENT_CLASSES[number])) { errors.push(`Row ${rowNumber}: grade must be Form 1, Form 2, Form 3, or Form 4.`); continue }
+        if (!school) { errors.push(`Row ${rowNumber}: school_code does not match a school.`); continue }
+        if (!['Female', 'Male', 'Other'].includes(gender)) { errors.push(`Row ${rowNumber}: gender must be Female, Male, or Other.`); continue }
+        const input: StudentInput = {
+          first_name: value('first_name'), last_name: value('last_name'), middle_name: value('middle_name'),
+          gender: gender as StudentGender, date_of_birth: value('date_of_birth'), grade, school_id: school.id,
+          guardian_name: value('guardian_name'), guardian_phone: value('guardian_phone'), email: value('email'), status: 'Active',
+        }
+        try { await createStudent(input); added += 1 } catch (error) {
+          errors.push(`Row ${rowNumber}: ${error instanceof Error ? error.message : 'Unable to create student.'}`)
+        }
+      }
+      if (added) { const updated = await listStudents(); setStudents(updated); setPage(1) }
+      setImportMessage(`${added} student${added === 1 ? '' : 's'} imported.${errors.length ? ` ${errors.length} row${errors.length === 1 ? '' : 's'} skipped: ${errors.slice(0, 3).join(' ')}` : ''}`)
+    } catch (error) {
+      setImportMessage(error instanceof Error ? error.message : 'Unable to import this file.')
+    } finally {
+      setIsImporting(false)
+      if (importInput.current) importInput.current.value = ''
+    }
+  }
 
   const fetchData = () => {
     setIsLoading(true)
@@ -181,6 +259,12 @@ export function StudentsSection() {
         <button className="schools-primary-btn" disabled={schools.length === 0} onClick={openCreate} type="button">
           <Add size={18} color="currentColor" variant="Linear" /> Add student
         </button>
+        <div className="student-import-actions">
+          <button className="schools-secondary-btn" onClick={downloadTemplate} type="button">Download Excel template</button>
+          <button className="schools-secondary-btn" disabled={isImporting || schools.length === 0} onClick={() => importInput.current?.click()} type="button">{isImporting ? 'Importing...' : 'Import students'}</button>
+          <input ref={importInput} accept=".csv,text/csv" aria-label="Choose student template CSV" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importStudents(file) }} type="file" />
+          <small>Excel compatible CSV. Use school codes: {schools.map((school) => school.code).join(', ') || 'none available'}.</small>
+        </div>
       </div>
 
       <div className="schools-stats" aria-label="Student summary">
@@ -205,6 +289,7 @@ export function StudentsSection() {
         </div>
 
         {loadError && <div className="schools-banner is-error" role="alert"><span>{loadError}</span><button className="schools-secondary-btn" onClick={fetchData} type="button">Retry</button></div>}
+        {importMessage && <div className="schools-banner" role="status">{importMessage}</div>}
         {schools.length === 0 && !isLoading && !loadError && <div className="schools-banner is-error" role="status">Add a school before enrolling students.</div>}
 
         <div className="schools-table-wrap">
@@ -243,7 +328,7 @@ export function StudentsSection() {
               <label className="form-field form-field-wide"><span>Middle name</span><input maxLength={60} onChange={(event) => setForm({ ...form, middle_name: event.target.value })} placeholder="Middle name (optional)" value={form.middle_name} /></label>
               <label className="form-field"><span>Gender</span><select onChange={(event) => setForm({ ...form, gender: event.target.value as StudentGender })} value={form.gender}><option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option></select></label>
               <label className="form-field"><span>Date of birth</span><input onChange={(event) => setForm({ ...form, date_of_birth: event.target.value })} type="date" value={form.date_of_birth} /></label>
-              <label className="form-field"><span>Grade / class</span><input maxLength={40} onChange={(event) => setForm({ ...form, grade: event.target.value })} placeholder="e.g. Standard 5" required value={form.grade} /></label>
+              <label className="form-field"><span>Class</span><select onChange={(event) => setForm({ ...form, grade: event.target.value })} required value={form.grade}><option value="" disabled>Select a class</option>{STUDENT_CLASSES.map((studentClass) => <option key={studentClass} value={studentClass}>{studentClass}</option>)}</select></label>
               <label className="form-field"><span>Status</span><select onChange={(event) => setForm({ ...form, status: event.target.value as StudentStatus })} value={form.status}><option value="Active">Active</option><option value="Inactive">Inactive</option><option value="Graduated">Graduated</option><option value="Transferred">Transferred</option></select></label>
               <label className="form-field form-field-wide"><span>Assigned school</span><select onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={form.school_id || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name} ({school.code})</option>)}</select></label>
               <label className="form-field"><span>Guardian name</span><input maxLength={120} onChange={(event) => setForm({ ...form, guardian_name: event.target.value })} value={form.guardian_name} /></label>

@@ -1,2 +1,8 @@
 .schools-page .schools-heading > div { min-width: 0; }
 .schools-page .schools-heading .schools-primary-btn { flex: none; }
+.student-import-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.student-import-actions small { flex-basis: 100%; color: var(--text-muted, #64748b); text-align: right; }
+@media (max-width: 760px) {
+  .student-import-actions { width: 100%; justify-content: flex-start; }
+  .student-import-actions small { text-align: left; }
+}

@@ -4,9 +4,10 @@ import { defineConfig, loadEnv } from 'vite'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const apiTarget = new URL(
-    env.VITE_API_URL ?? 'http://192.168.1.168/smis-backend/index.php',
-  ).origin
+  const apiUrl = new URL(
+    env.VITE_API_URL ?? 'http://last-minute-mw.online/smis-mw-api/index.php',
+  )
+  const proxyPrefix = apiUrl.pathname.replace(/\/index\.php$/, '') || '/smis-mw-api'
 
   return {
     devtools: {
@@ -16,8 +17,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: {
-        '/smis-backend': {
-          target: apiTarget,
+        [proxyPrefix]: {
+          target: apiUrl.origin,
           changeOrigin: true,
         },
       },
