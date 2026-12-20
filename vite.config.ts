@@ -5,7 +5,7 @@ import { defineConfig, loadEnv } from 'vite'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const apiUrl = new URL(
-    env.VITE_API_URL ?? 'http://last-minute-mw.online/smis-mw-api/index.php',
+    env.VITE_API_URL ?? 'https://last-minute-mw.online/smis-mw-api/index.php',
   )
   const proxyPrefix = apiUrl.pathname.replace(/\/index\.php$/, '') || '/smis-mw-api'
 
