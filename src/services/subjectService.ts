@@ -27,9 +27,14 @@ async function readResponse<T>(response: Response, fallback: string): Promise<T>
 }
 
 export async function listSubjects(): Promise<SubjectRecord[]> {
-  const response = await fetch(withSchoolMode(API_ENDPOINTS.subjects), { headers: { Accept: 'application/json' }, credentials: 'include' })
-  const result = await readResponse<SubjectListResponse>(response, 'Unable to load subjects.')
-  return Array.isArray(result?.subjects) ? result.subjects : []
+  const responses = await Promise.all((['day', 'open'] as SchoolMode[]).map(async (mode) => {
+    const response = await fetch(withSchoolMode(API_ENDPOINTS.subjects, mode), { headers: { Accept: 'application/json' }, credentials: 'include' })
+    const result = await readResponse<SubjectListResponse>(response, 'Unable to load subjects.')
+    return Array.isArray(result?.subjects) ? result.subjects : []
+  }))
+  const subjectsById = new Map<number, SubjectRecord>()
+  responses.flat().forEach((subject) => subjectsById.set(subject.id, subject))
+  return [...subjectsById.values()]
 }
 
 export async function createSubject(input: SubjectInput): Promise<SubjectRecord> {
