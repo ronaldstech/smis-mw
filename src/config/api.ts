@@ -1,9 +1,5 @@
-const DEFAULT_API_URL = 'https://last-minute-mw.online/smis-mw-api/index.php'
-const configuredApiUrl = import.meta.env.VITE_API_URL ?? DEFAULT_API_URL
-
-const API_BASE_URL = import.meta.env.DEV
-  ? new URL(configuredApiUrl).pathname
-  : configuredApiUrl
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ?? 'https://last-minute-mw.online/smis-mw-api/index.php'
 
 export const API_ENDPOINTS = {
   auth: API_BASE_URL,

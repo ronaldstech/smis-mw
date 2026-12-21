@@ -2,6 +2,12 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## API environments
+
+`npm run dev` uses `.env.development` to connect through the Vite proxy to the local XAMPP API at `http://localhost/smis-backend/index.php`. Start Apache and MySQL in XAMPP and make sure the backend is installed under `C:\xampp\htdocs\smis-backend`.
+
+`npm run build` uses `.env.production` and connects to the HTTPS production API. To override either API URL, set `VITE_API_URL` in the corresponding mode-specific environment file or in the build environment.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
