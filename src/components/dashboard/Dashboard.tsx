@@ -210,11 +210,13 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
                   <button
                     key={mode}
                     type="button"
+                    aria-label={schoolModeLabel(mode)}
                     className={`mode-switch-btn${schoolMode === mode ? ' is-active' : ''}`}
                     aria-pressed={schoolMode === mode}
                     onClick={() => setSchoolMode(mode)}
                   >
-                    {schoolModeLabel(mode)}
+                    <span className="mode-label-full">{schoolModeLabel(mode)}</span>
+                    <span className="mode-label-short">{mode === 'open' ? 'Open' : 'Day'}</span>
                   </button>
                 ))}
               </div>

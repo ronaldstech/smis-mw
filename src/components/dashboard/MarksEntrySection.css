@@ -1,3 +1,24 @@
+.marks-page {
+  padding-bottom: 76px;
+}
+
+.marks-floating-bar {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d5e2d4;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(20, 44, 29, 0.16), 0 2px 8px rgba(20, 44, 29, 0.06);
+}
+
 .marks-assignment-strip {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -128,20 +149,6 @@
   font-weight: 600;
 }
 
-.marks-student-avatar {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: none;
-  place-items: center;
-  border: 1px solid #dce7d9;
-  border-radius: 10px;
-  color: #2c5a3c;
-  background: #edf4e9;
-  font-size: 11px;
-  font-weight: 700;
-}
-
 .marks-score-wrap {
   display: inline-flex;
   align-items: center;
@@ -230,7 +237,28 @@
 }
 
 @media (max-width: 720px) {
-  .marks-assignment-strip {
+  .marks-page {
+  padding-bottom: 76px;
+}
+
+.marks-floating-bar {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d5e2d4;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(20, 44, 29, 0.16), 0 2px 8px rgba(20, 44, 29, 0.06);
+}
+
+.marks-assignment-strip {
     grid-template-columns: 1fr;
   }
 

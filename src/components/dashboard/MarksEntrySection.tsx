@@ -34,13 +34,6 @@ function resolvePreviewGrade(
   }
 }
 
-function getInitials(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return 'ST'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
-
 function getGradeClass(grade: string): string {
   if (!grade || grade === 'Invalid') return 'is-empty'
   if (grade === 'F' || grade === '9') return 'is-fail'
@@ -286,7 +279,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
   }
 
   return (
-    <section className="schools-page" aria-label="Enter marks">
+    <section className="schools-page marks-page" aria-label="Enter marks">
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">RESULTS &amp; ASSESSMENT</p>
@@ -299,24 +292,6 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
           <button className="schools-secondary-btn" onClick={loadAssignments} type="button">
             <Refresh size={16} color="currentColor" variant="Linear" />
             Refresh
-          </button>
-          {dirtyEntries.changes.length > 0 && (
-            <button className="schools-secondary-btn" disabled={saving} onClick={handleDiscardChanges} type="button">
-              Discard
-            </button>
-          )}
-          <button
-            className="schools-primary-btn"
-            disabled={saving || dirtyEntries.hasInvalid || dirtyEntries.changes.length === 0}
-            onClick={() => void handleSaveAll()}
-            type="button"
-          >
-            <TickCircle size={18} color="currentColor" variant="Linear" />
-            {saving
-              ? 'Saving...'
-              : dirtyEntries.changes.length > 0
-                ? `Save marks (${dirtyEntries.changes.length})`
-                : 'Save marks'}
           </button>
         </div>
       </div>
@@ -484,9 +459,6 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                     <tr key={student.student_id}>
                       <td>
                         <div className="school-name-cell">
-                          <span className="marks-student-avatar" aria-hidden="true">
-                            {getInitials(student.full_name)}
-                          </span>
                           <div>
                             <strong>{student.full_name}</strong>
                             <small>{student.student_number}</small>
@@ -581,6 +553,27 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                 : 'All changes saved'}
           </span>
         </div>
+      </div>
+
+      <div className="marks-floating-bar" role="region" aria-label="Save marks actions">
+        {dirtyEntries.changes.length > 0 && (
+          <button className="schools-secondary-btn" disabled={saving} onClick={handleDiscardChanges} type="button">
+            Discard
+          </button>
+        )}
+        <button
+          className="schools-primary-btn"
+          disabled={saving || dirtyEntries.hasInvalid || dirtyEntries.changes.length === 0}
+          onClick={() => void handleSaveAll()}
+          type="button"
+        >
+          <TickCircle size={18} color="currentColor" variant="Linear" />
+          {saving
+            ? 'Saving...'
+            : dirtyEntries.changes.length > 0
+              ? `Save marks (${dirtyEntries.changes.length})`
+              : 'Save marks'}
+        </button>
       </div>
     </section>
   )
