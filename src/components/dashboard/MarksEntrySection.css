@@ -1,0 +1,75 @@
+.marks-selector-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding: 18px;
+  border: 1px solid #e7ece6;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.marks-selector-fields {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) minmax(140px, 1fr) minmax(140px, 1fr);
+  gap: 12px;
+}
+
+.marks-assignment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #eef2ed;
+  background: #fafcfa;
+  color: #4c5d52;
+  font-size: 12px;
+}
+
+.marks-score-input {
+  width: 96px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d9e2d8;
+  border-radius: 8px;
+  color: #203129;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.marks-score-input:focus {
+  border-color: #3d6c49;
+  outline: 2px solid rgba(61, 108, 73, 0.14);
+}
+
+.marks-score-input.is-invalid {
+  border-color: #c5483d;
+  background: #fdf4f3;
+}
+
+.marks-score-input.is-dirty {
+  border-color: #5b82b2;
+  background: #f5f9fd;
+}
+
+.marks-notice-note {
+  margin: 0;
+  padding: 10px 18px;
+  border-bottom: 1px solid #eef2ed;
+  color: #6a776d;
+  background: #f8faf8;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .marks-selector-card {
+    grid-template-columns: 1fr;
+  }
+
+  .marks-selector-fields {
+    grid-template-columns: 1fr;
+  }
+}

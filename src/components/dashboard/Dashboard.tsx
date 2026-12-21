@@ -29,6 +29,7 @@ import { StaffSection } from './StaffSection'
 import { SubjectsSection } from './SubjectsSection'
 import { SubjectTeachersSection } from './SubjectTeachersSection'
 import { GradingKeySection } from './GradingKeySection'
+import { MarksEntrySection } from './MarksEntrySection'
 import { AcademicsSection } from './AcademicsSection'
 import './Dashboard.css'
 
@@ -69,7 +70,7 @@ const navItems: NavItem[] = [
       { id: 'grading-key', label: 'Grading Key', icon: Award },
     ],
   },
-  { id: 'results', label: 'Results', icon: Chart },
+  { id: 'results', label: 'Enter Marks', icon: Chart },
   { id: 'settings', label: 'Settings', icon: Setting2 },
 ]
 
@@ -263,7 +264,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
             />
           ) : activeSection === 'results' ? (
-            <ModulePlaceholder title="Results" description="Record, review, and publish student results." />
+            <MarksEntrySection user={user} />
           ) : (
             <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
           )}

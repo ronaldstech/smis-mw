@@ -33,4 +33,7 @@ export const API_ENDPOINTS = {
   gradingKeyCreate: `${API_BASE_URL}?action=grading-keys/create`,
   gradingKeyUpdate: `${API_BASE_URL}?action=grading-keys/update`,
   gradingKeyDelete: `${API_BASE_URL}?action=grading-keys/delete`,
+  marks: `${API_BASE_URL}?action=marks`,
+  marksSave: `${API_BASE_URL}?action=marks/save`,
+  markDelete: `${API_BASE_URL}?action=marks/delete`,
 } as const
