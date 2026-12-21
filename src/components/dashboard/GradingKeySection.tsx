@@ -36,19 +36,40 @@ const EMPTY_FORM: GradingKeyInput = {
   remark: '',
 }
 
-export function GradingKeySection() {
+export function GradingKeySection({
+  isSchoolLocked = false,
+  lockedSchoolId = null,
+}: {
+  isSchoolLocked?: boolean
+  lockedSchoolId?: number | null
+}) {
   const [keys, setKeys] = useState<GradingKeyRecord[]>([])
   const [schools, setSchools] = useState<SchoolRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [levelFilter, setLevelFilter] = useState<'All' | GradingLevel>('All')
   const [page, setPage] = useState(1)
   const [modal, setModal] = useState<ModalMode>(null)
   const [selected, setSelected] = useState<GradingKeyRecord | null>(null)
   const [form, setForm] = useState<GradingKeyInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { showActivityAlert } = useActivityAlert()
+
+  const fetchGradingKeys = () => {
+    setIsLoading(true)
+    setLoadError(null)
+    void Promise.all([listGradingKeys(), listSchools()])
+      .then(([rows, schoolRows]) => {
+        setKeys(rows.map((row) => ({ ...row, level: row.level ?? inferLevel(row.grade) })))
+        setSchools(schoolRows)
+      })
+      .catch((error: unknown) => {
+        setLoadError(error instanceof Error ? error.message : 'Unable to load grading keys.')
+      })
+      .finally(() => { setIsLoading(false) })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -68,17 +89,20 @@ export function GradingKeySection() {
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return keys.filter((item) => {
+      const itemLevel = item.level ?? inferLevel(item.grade)
+      const matchesLevel = levelFilter === 'All' || itemLevel === levelFilter
+      if (!matchesLevel) return false
       if (!query) return true
       return (
         item.grade.toLowerCase().includes(query) ||
-        (item.level ?? '').toLowerCase().includes(query) ||
+        itemLevel.toLowerCase().includes(query) ||
         item.remark.toLowerCase().includes(query) ||
         item.school_name.toLowerCase().includes(query) ||
         String(item.min_score).includes(query) ||
         String(item.max_score).includes(query)
       )
     })
-  }, [keys, search])
+  }, [keys, search, levelFilter])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
@@ -96,8 +120,9 @@ export function GradingKeySection() {
   }
 
   const openCreate = () => {
+    const defaultSchoolId = isSchoolLocked ? (lockedSchoolId ?? schools[0]?.id ?? 0) : (schools[0]?.id ?? 0)
     setSelected(null)
-    setForm({ ...EMPTY_FORM, school_id: schools[0]?.id ?? 0 })
+    setForm({ ...EMPTY_FORM, school_id: defaultSchoolId })
     setActionError(null)
     setModal('create')
   }
@@ -139,16 +164,19 @@ export function GradingKeySection() {
     setIsSubmitting(true)
     setActionError(null)
     try {
+      const payload: GradingKeyInput = isSchoolLocked
+        ? { ...form, school_id: form.school_id || lockedSchoolId || schools[0]?.id || 0 }
+        : form
       if (modal === 'edit' && selected) {
-        const updated = await updateGradingKey(selected.id, form)
-        setKeys((previous) => previous.map((item) => item.id === updated.id ? { ...updated, level: updated.level ?? form.level } : item))
+        const updated = await updateGradingKey(selected.id, payload)
+        setKeys((previous) => previous.map((item) => item.id === updated.id ? { ...updated, level: updated.level ?? payload.level } : item))
         showActivityAlert({
           title: 'Grading rule updated',
           message: `Grade ${updated.grade} (${updated.min_score}-${updated.max_score}) has been updated.`,
         })
       } else {
-        const created = await createGradingKey(form)
-        setKeys((previous) => [{ ...created, level: created.level ?? form.level }, ...previous])
+        const created = await createGradingKey(payload)
+        setKeys((previous) => [{ ...created, level: created.level ?? payload.level }, ...previous])
         showActivityAlert({
           title: 'Grading rule added',
           message: `Grade ${created.grade} (${created.min_score}-${created.max_score}) has been added.`,
@@ -205,9 +233,16 @@ export function GradingKeySection() {
       <div className="schools-panel">
         <div className="schools-toolbar">
           <label className="schools-search"><SearchNormal1 size={16} color="currentColor" variant="Linear" /><input aria-label="Search grading keys" onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search by grade, level, remark, school, or score..." type="search" value={search} /></label>
+          <div className="schools-filters">
+            <select aria-label="Filter by level" onChange={(event) => { setLevelFilter(event.target.value as 'All' | GradingLevel); setPage(1) }} value={levelFilter}>
+              <option value="All">All levels</option>
+              <option value="senior">Senior (1-9)</option>
+              <option value="junior">Junior (A-F)</option>
+            </select>
+          </div>
         </div>
 
-        {loadError && <div className="schools-banner is-error" role="alert">{loadError}</div>}
+        {loadError && <div className="schools-banner is-error" role="alert"><span>{loadError}</span><button className="schools-secondary-btn" onClick={fetchGradingKeys} type="button">Retry</button></div>}
 
         <div className="schools-table-wrap">
           <table className="schools-table">
@@ -257,7 +292,7 @@ export function GradingKeySection() {
             {(modal === 'create' || modal === 'edit') && (
               <form className="schools-form" onSubmit={(event) => void handleSubmit(event)}>
                 <div className="schools-form-grid">
-                  <label className="form-field"><span>School</span><select onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={form.school_id || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
+                  <label className="form-field"><span>School</span><select disabled={isSchoolLocked} onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={(isSchoolLocked ? (form.school_id || lockedSchoolId || schools[0]?.id) : form.school_id) || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
                   <label className="form-field"><span>Level</span><select onChange={(event) => handleLevelChange(event.target.value as GradingLevel)} required value={form.level}><option value="senior">Senior</option><option value="junior">Junior</option></select></label>
                   <label className="form-field"><span>Grade</span><select onChange={(event) => setForm({ ...form, grade: event.target.value })} required value={form.grade}>{gradeOptions.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
                   <label className="form-field"><span>Remark</span><input onChange={(event) => setForm({ ...form, remark: event.target.value })} placeholder="e.g. Excellent" required value={form.remark} /></label>

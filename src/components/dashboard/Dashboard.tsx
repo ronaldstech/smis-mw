@@ -258,7 +258,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           ) : activeSection === 'subjects' ? (
             <SubjectsSection isSystemAdmin={isSystemAdministrator(user)} />
           ) : activeSection === 'grading-key' ? (
-            <GradingKeySection />
+            <GradingKeySection
+              isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
+              lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
+            />
           ) : activeSection === 'results' ? (
             <ModulePlaceholder title="Results" description="Record, review, and publish student results." />
           ) : (

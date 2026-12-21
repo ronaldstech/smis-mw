@@ -77,7 +77,6 @@ export function StudentsSection({
   const [selected, setSelected] = useState<StudentRecord | null>(null)
   const [form, setForm] = useState<StudentInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [importMessage, setImportMessage] = useState<string | null>(null)
   const [isImporting, setIsImporting] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
   const { showActivityAlert } = useActivityAlert()
@@ -94,7 +93,6 @@ export function StudentsSection({
 
   const importStudents = async (file: File) => {
     setIsImporting(true)
-    setImportMessage(null)
     try {
       const text = (await file.text()).replace(/^\uFEFF/, '')
       const rows = parseCsv(text)
@@ -127,9 +125,18 @@ export function StudentsSection({
         }
       }
       if (added) { const updated = await listStudents(); setStudents(updated); setPage(1) }
-      setImportMessage(`${added} student${added === 1 ? '' : 's'} imported.${errors.length ? ` ${errors.length} row${errors.length === 1 ? '' : 's'} skipped: ${errors.slice(0, 3).join(' ')}` : ''}`)
+      showActivityAlert({
+        title: added > 0 ? 'Students imported' : 'Import completed',
+        message: `${added} student${added === 1 ? '' : 's'} imported.${errors.length ? ` ${errors.length} row${errors.length === 1 ? '' : 's'} skipped: ${errors.slice(0, 3).join(' ')}` : ''}`,
+        tone: errors.length > 0 && added === 0 ? 'error' : 'success',
+        durationMs: 6500,
+      })
     } catch (error) {
-      setImportMessage(error instanceof Error ? error.message : 'Unable to import this file.')
+      showActivityAlert({
+        title: 'Import failed',
+        message: error instanceof Error ? error.message : 'Unable to import this file.',
+        tone: 'error',
+      })
     } finally {
       setIsImporting(false)
       if (importInput.current) importInput.current.value = ''
@@ -314,7 +321,6 @@ export function StudentsSection({
         </div>
 
         {loadError && <div className="schools-banner is-error" role="alert"><span>{loadError}</span><button className="schools-secondary-btn" onClick={fetchData} type="button">Retry</button></div>}
-        {importMessage && <div className="schools-banner" role="status">{importMessage}</div>}
         {schools.length === 0 && !isLoading && !loadError && <div className="schools-banner is-error" role="status">Add a school before enrolling students.</div>}
 
         <div className="schools-table-wrap">

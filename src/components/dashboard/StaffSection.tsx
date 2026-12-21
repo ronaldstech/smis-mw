@@ -69,7 +69,6 @@ export function StaffSection({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const { showActivityAlert } = useActivityAlert()
-  const [actionNotice, setActionNotice] = useState<string | null>(null)
   const availableRoles = allowAdminRoles
     ? STAFF_ROLES
     : STAFF_ROLES.filter((role) => role !== 'System Administrator' && role !== 'School Administrator')
@@ -153,7 +152,6 @@ export function StaffSection({
     setSelectedStaff(null)
     setFormValues({ ...EMPTY_FORM, school_id: defaultSchoolId })
     setActionError(null)
-    setActionNotice(null)
     setModalMode('create')
   }
 
@@ -214,7 +212,6 @@ export function StaffSection({
         setStaffMembers((previous) => [created, ...previous])
         setCurrentPage(1)
         const notice = `Initial password: 1234. Sign in with ${created.staff_number}, phone, or email.`
-        setActionNotice(`Staff account created. ${notice}`)
         showActivityAlert({
           title: 'Staff member added',
           message: `${created.full_name} created. ${notice}`,
@@ -354,8 +351,6 @@ export function StaffSection({
             </button>
           </div>
         )}
-
-        {actionNotice && <div className="schools-banner is-success" role="status">{actionNotice}</div>}
 
         <div className="schools-table-wrap">
           <table className="schools-table">
