@@ -30,6 +30,7 @@ import { SubjectsSection } from './SubjectsSection'
 import { SubjectTeachersSection } from './SubjectTeachersSection'
 import { GradingKeySection } from './GradingKeySection'
 import { MarksEntrySection } from './MarksEntrySection'
+import { ResultsSection } from './ResultsSection'
 import { AcademicsSection } from './AcademicsSection'
 import './Dashboard.css'
 
@@ -43,6 +44,7 @@ type SectionId =
   | 'subjects'
   | 'grading-key'
   | 'results'
+  | 'marks-entry'
   | 'settings'
 
 type IconComponent = typeof Home2
@@ -70,7 +72,8 @@ const navItems: NavItem[] = [
       { id: 'grading-key', label: 'Grading Key', icon: Award },
     ],
   },
-  { id: 'results', label: 'Enter Marks', icon: Chart },
+  { id: 'marks-entry', label: 'Enter Marks', icon: Chart },
+  { id: 'results', label: 'Results', icon: Chart },
   { id: 'settings', label: 'Settings', icon: Setting2 },
 ]
 
@@ -96,7 +99,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const isAdmin = isWorkspaceAdmin(user)
   const visibleNavItems = isAdmin
     ? navItems
-    : navItems.filter((item) => item.id === 'dashboard' || item.id === 'results')
+    : navItems.filter((item) => item.id === 'dashboard' || item.id === 'marks-entry' || item.id === 'results')
   const schoolMode = useSchoolMode()
   const [activeSection, setActiveSection] = useState<SectionId>('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -246,8 +249,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         <div className="admin-content" key={schoolMode}>
           {activeSection === 'dashboard' ? (
             <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
-          ) : activeSection === 'results' ? (
+          ) : activeSection === 'marks-entry' ? (
             <MarksEntrySection user={user} />
+          ) : activeSection === 'results' ? (
+            <ResultsSection />
           ) : !isAdmin ? (
             <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
           ) : activeSection === 'schools' ? (
@@ -317,10 +322,12 @@ function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser
         { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Manage student records and enrollment' },
         { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage teachers and school staff' },
         { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Manage academic years, subjects, and grading' },
-        { id: 'results' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Record and review student marks' },
+        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Record student marks for assigned classes' },
+        { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review mark entry progress by assigned staff' },
       ]
     : [
-        { id: 'results' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Enter marks for your assigned subjects' },
+        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Enter marks for your assigned subjects' },
+        { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review progress for assigned results' },
       ]
   return (
     <>

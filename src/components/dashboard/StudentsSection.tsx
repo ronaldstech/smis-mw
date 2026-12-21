@@ -18,7 +18,7 @@ import './StudentsSection.css'
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
 const PAGE_SIZE = 10
 const STUDENT_CLASSES = ['Form 1', 'Form 2', 'Form 3', 'Form 4'] as const
-const IMPORT_HEADERS = ['first_name', 'last_name', 'middle_name', 'gender', 'date_of_birth', 'grade', 'school_code', 'guardian_name', 'guardian_phone', 'email']
+const IMPORT_HEADERS = ['first_name', 'last_name', 'middle_name', 'gender', 'date_of_birth', 'class', 'school_code', 'guardian_name', 'guardian_phone', 'email', 'status']
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []
@@ -91,6 +91,34 @@ export function StudentsSection({
     URL.revokeObjectURL(url)
   }
 
+  const exportStudents = () => {
+    const schoolById = new Map(schools.map((school) => [school.id, school]))
+    const rows = filtered.map((student) => [
+      student.first_name,
+      student.last_name,
+      student.middle_name,
+      student.gender,
+      student.date_of_birth,
+      student.grade,
+      schoolById.get(student.school_id)?.code ?? '',
+      student.guardian_name,
+      student.guardian_phone,
+      student.email,
+      student.status,
+    ])
+    const csvCell = (value: string | null | undefined) => {
+      const safeValue = String(value ?? '').replace(/^[=+@-]/, "'$&")
+      return `"${safeValue.replace(/"/g, '""')}"`
+    }
+    const csv = [IMPORT_HEADERS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'students-export.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   const importStudents = async (file: File) => {
     setIsImporting(true)
     try {
@@ -98,8 +126,14 @@ export function StudentsSection({
       const rows = parseCsv(text)
       if (rows.length < 2) throw new Error('The file has no student rows.')
       const headers = rows[0].map((value) => value.trim().toLowerCase())
-      const missing = IMPORT_HEADERS.filter((header) => !headers.includes(header))
-      if (missing.length) throw new Error(`Missing columns: ${missing.join(', ')}.`)
+      if (headers.length !== IMPORT_HEADERS.length || headers.some((header, index) => header !== IMPORT_HEADERS[index])) {
+        throw new Error(`The file columns must match the student template exactly: ${IMPORT_HEADERS.join(', ')}.`)
+      }
+      rows.slice(1).forEach((cells, index) => {
+        if (cells.some((cell) => cell.trim()) && cells.length !== IMPORT_HEADERS.length) {
+          throw new Error(`Row ${index + 2} has ${cells.length} columns; the template requires ${IMPORT_HEADERS.length}.`)
+        }
+      })
       const schoolByCode = new Map(schools.map((school) => [school.code.trim().toLowerCase(), school]))
       let added = 0
       const errors: string[] = []
@@ -110,15 +144,17 @@ export function StudentsSection({
         const rowNumber = index + 1
         const school = schoolByCode.get(value('school_code').toLowerCase())
         const gender = value('gender') || 'Female'
-        const grade = value('grade')
+        const grade = value('class')
         if (!value('first_name') || !value('last_name')) { errors.push(`Row ${rowNumber}: first_name and last_name are required.`); continue }
-        if (!STUDENT_CLASSES.includes(grade as typeof STUDENT_CLASSES[number])) { errors.push(`Row ${rowNumber}: grade must be Form 1, Form 2, Form 3, or Form 4.`); continue }
+        if (!STUDENT_CLASSES.includes(grade as typeof STUDENT_CLASSES[number])) { errors.push(`Row ${rowNumber}: class must be Form 1, Form 2, Form 3, or Form 4.`); continue }
         if (!school) { errors.push(`Row ${rowNumber}: school_code does not match a school.`); continue }
         if (!['Female', 'Male', 'Other'].includes(gender)) { errors.push(`Row ${rowNumber}: gender must be Female, Male, or Other.`); continue }
+        const status = value('status') || 'Active'
+        if (!['Active', 'Inactive', 'Graduated', 'Transferred'].includes(status)) { errors.push(`Row ${rowNumber}: status must be Active, Inactive, Graduated, or Transferred.`); continue }
         const input: StudentInput = {
           first_name: value('first_name'), last_name: value('last_name'), middle_name: value('middle_name'),
           gender: gender as StudentGender, date_of_birth: value('date_of_birth'), grade, school_id: school.id,
-          guardian_name: value('guardian_name'), guardian_phone: value('guardian_phone'), email: value('email'), status: 'Active',
+          guardian_name: value('guardian_name'), guardian_phone: value('guardian_phone'), email: value('email'), status: status as StudentStatus,
         }
         try { await createStudent(input); added += 1 } catch (error) {
           errors.push(`Row ${rowNumber}: ${error instanceof Error ? error.message : 'Unable to create student.'}`)
@@ -292,7 +328,8 @@ export function StudentsSection({
           <Add size={18} color="currentColor" variant="Linear" /> Add student
         </button>
         <div className="student-import-actions">
-          <button className="schools-secondary-btn" onClick={downloadTemplate} type="button">Download Excel template</button>
+          <button className="schools-secondary-btn" onClick={downloadTemplate} type="button">Download import template</button>
+          <button className="schools-secondary-btn" disabled={filtered.length === 0} onClick={exportStudents} type="button">Export students CSV</button>
           <button className="schools-secondary-btn" disabled={isImporting || schools.length === 0} onClick={() => importInput.current?.click()} type="button">{isImporting ? 'Importing...' : 'Import students'}</button>
           <input ref={importInput} accept=".csv,text/csv" aria-label="Choose student template CSV" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importStudents(file) }} type="file" />
           <small>Excel compatible CSV. Use school codes: {schools.map((school) => school.code).join(', ') || 'none available'}.</small>
@@ -302,8 +339,6 @@ export function StudentsSection({
       <div className="schools-stats" aria-label="Student summary">
         <article className="schools-stat-card"><span className="stat-label">TOTAL STUDENTS</span><strong className="stat-value">{students.length}</strong><small className="stat-meta">Registered learners</small></article>
         <article className="schools-stat-card"><span className="stat-label">ACTIVE</span><strong className="stat-value">{activeCount}</strong><small className="stat-meta">Currently enrolled</small></article>
-        <article className="schools-stat-card"><span className="stat-label">SCHOOLS</span><strong className="stat-value">{new Set(students.map((student) => student.school_id)).size}</strong><small className="stat-meta">With student records</small></article>
-        <article className="schools-stat-card"><span className="stat-label">SHOWING</span><strong className="stat-value">{filtered.length}</strong><small className="stat-meta">Matching your filters</small></article>
       </div>
 
       <div className="schools-panel">
@@ -325,7 +360,7 @@ export function StudentsSection({
 
         <div className="schools-table-wrap">
           <table className="schools-table">
-            <thead><tr><th>Student</th><th>Gender</th><th>Grade</th><th>School</th><th>Guardian contact</th><th>Status</th><th className="actions-col">Actions</th></tr></thead>
+            <thead><tr><th>Student</th><th>Gender</th><th>Class</th><th>School</th><th>Guardian contact</th><th>Status</th><th className="actions-col">Actions</th></tr></thead>
             <tbody>
               {isLoading ? <tr><td className="schools-empty-cell" colSpan={7}>Loading students...</td></tr> : visibleStudents.length === 0 ? <tr><td className="schools-empty-cell" colSpan={7}>{students.length === 0 ? 'No students registered yet. Click "Add student" to enrol the first student.' : 'No students match the current search or filters.'}</td></tr> : visibleStudents.map((student) => (
                 <tr key={student.id}>
@@ -374,7 +409,7 @@ export function StudentsSection({
       {modal === 'view' && selected && (
         <div className="schools-modal-backdrop" role="presentation"><div aria-labelledby="student-view-title" aria-modal="true" className="schools-modal" role="dialog">
           <div className="schools-modal-header"><div><p className="dashboard-eyebrow">STUDENT DETAILS</p><h2 id="student-view-title">{selected.full_name}</h2></div><button aria-label="Close dialog" className="modal-close-btn" onClick={closeModal} type="button"><CloseCircle size={20} color="currentColor" variant="Linear" /></button></div>
-          <dl className="school-detail-grid"><div><dt>Student number</dt><dd>{selected.student_number}</dd></div><div><dt>Gender</dt><dd>{selected.gender}</dd></div><div><dt>Date of birth</dt><dd>{selected.date_of_birth || '—'}</dd></div><div><dt>Grade / class</dt><dd>{selected.grade}</dd></div><div><dt>Status</dt><dd>{selected.status}</dd></div><div className="detail-wide"><dt>School</dt><dd>{selected.school_name}</dd></div><div><dt>Guardian</dt><dd>{selected.guardian_name || '—'}</dd></div><div><dt>Guardian phone</dt><dd>{selected.guardian_phone || '—'}</dd></div><div className="detail-wide"><dt>Email</dt><dd>{selected.email || '—'}</dd></div></dl>
+          <dl className="school-detail-grid"><div><dt>Student number</dt><dd>{selected.student_number}</dd></div><div><dt>Gender</dt><dd>{selected.gender}</dd></div><div><dt>Date of birth</dt><dd>{selected.date_of_birth || '—'}</dd></div><div><dt>Class</dt><dd>{selected.grade}</dd></div><div><dt>Status</dt><dd>{selected.status}</dd></div><div className="detail-wide"><dt>School</dt><dd>{selected.school_name}</dd></div><div><dt>Guardian</dt><dd>{selected.guardian_name || '—'}</dd></div><div><dt>Guardian phone</dt><dd>{selected.guardian_phone || '—'}</dd></div><div className="detail-wide"><dt>Email</dt><dd>{selected.email || '—'}</dd></div></dl>
           <div className="schools-modal-actions"><button className="schools-secondary-btn" onClick={closeModal} type="button">Close</button><button className="schools-primary-btn" onClick={() => openEdit(selected)} type="button">Edit student</button></div>
         </div></div>
       )}

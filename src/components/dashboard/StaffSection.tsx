@@ -126,6 +126,31 @@ export function StaffSection({
     })
   }, [staffMembers, searchQuery, roleFilter, statusFilter])
 
+  const exportStaff = () => {
+    const headers = ['staff_number', 'full_name', 'role', 'department', 'school', 'email', 'phone', 'status']
+    const rows = filteredStaff.map((member) => [
+      member.staff_number,
+      member.full_name,
+      member.role,
+      member.department,
+      member.school_name,
+      member.email,
+      member.phone,
+      member.status,
+    ])
+    const csvCell = (value: string | null | undefined) => {
+      const safeValue = String(value ?? '').replace(/^[=+@-]/, "'$&")
+      return `"${safeValue.replace(/"/g, '""')}"`
+    }
+    const csv = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'staff-export.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   const totalPages = Math.max(1, Math.ceil(filteredStaff.length / PAGE_SIZE))
   const safePage = Math.min(currentPage, totalPages)
   const paginatedStaff = useMemo(() => {
@@ -272,6 +297,9 @@ export function StaffSection({
         <button className="schools-primary-btn" onClick={openCreateModal} type="button">
           <Add size={18} color="currentColor" variant="Linear" />
           Add staff
+        </button>
+        <button className="schools-secondary-btn" disabled={filteredStaff.length === 0} onClick={exportStaff} type="button">
+          Export staff CSV
         </button>
       </div>
 
