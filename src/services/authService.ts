@@ -53,6 +53,10 @@ export async function signOut(): Promise<void> {
 }
 
 export function hasWorkspaceAccess(user: AuthenticatedUser): boolean {
+  return ['admin', 'system_admin', 'school_admin', 'teacher'].includes(user.role.trim().toLowerCase())
+}
+
+export function isWorkspaceAdmin(user: AuthenticatedUser): boolean {
   return ['admin', 'system_admin', 'school_admin'].includes(user.role.trim().toLowerCase())
 }
 

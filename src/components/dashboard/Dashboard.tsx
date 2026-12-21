@@ -18,7 +18,7 @@ import {
   UserTick,
   Warning2,
 } from 'iconsax-reactjs'
-import { isSystemAdministrator, type AuthenticatedUser } from '../../services/authService'
+import { isSystemAdministrator, isWorkspaceAdmin, type AuthenticatedUser } from '../../services/authService'
 import { schoolModeLabel, setSchoolMode, type SchoolMode } from '../../services/schoolMode'
 import { useSchoolMode } from '../../services/useSchoolMode'
 import { BrandMark, BrandName } from '../branding/Brand'
@@ -93,6 +93,10 @@ interface DashboardProps {
 }
 
 export function Dashboard({ user, onSignOut }: DashboardProps) {
+  const isAdmin = isWorkspaceAdmin(user)
+  const visibleNavItems = isAdmin
+    ? navItems
+    : navItems.filter((item) => item.id === 'dashboard' || item.id === 'results')
   const schoolMode = useSchoolMode()
   const [activeSection, setActiveSection] = useState<SectionId>('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -137,7 +141,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
         <div className="sidebar-label">WORKSPACE</div>
         <nav className="admin-nav" aria-label="Workspace navigation">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             if (item.children) {
               const isGroupActive = academicsChildIds.has(activeSection)
               return (
@@ -240,6 +244,10 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         <div className="admin-content" key={schoolMode}>
           {activeSection === 'dashboard' ? (
             <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
+          ) : activeSection === 'results' ? (
+            <MarksEntrySection user={user} />
+          ) : !isAdmin ? (
+            <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
           ) : activeSection === 'schools' ? (
             <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'staff' ? (
@@ -263,8 +271,6 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
               lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
             />
-          ) : activeSection === 'results' ? (
-            <MarksEntrySection user={user} />
           ) : (
             <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
           )}
@@ -302,6 +308,18 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
 }
 
 function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser; onOpenSection: (section: SectionId) => void; schoolMode: SchoolMode }) {
+  const isAdmin = isWorkspaceAdmin(user)
+  const overviewCards = isAdmin
+    ? [
+        { id: 'schools' as SectionId, label: 'Schools', icon: Buildings2, description: 'Manage school profiles and campuses' },
+        { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Manage student records and enrollment' },
+        { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage teachers and school staff' },
+        { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Manage academic years, subjects, and grading' },
+        { id: 'results' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Record and review student marks' },
+      ]
+    : [
+        { id: 'results' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Enter marks for your assigned subjects' },
+      ]
   return (
     <>
       <div className="dashboard-heading">
@@ -329,13 +347,7 @@ function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser
         <div><h2>School management</h2><p>Choose an area to continue setting up your workspace.</p></div>
       </div>
       <div className="module-grid">
-        {([
-          { id: 'schools' as SectionId, label: 'Schools', icon: Buildings2, description: 'Manage school profiles and campuses' },
-          { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Manage student records and enrollment' },
-          { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage teachers and school staff' },
-          { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Manage academic years, subjects, and grading' },
-          { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Record and review student results' },
-        ]).map((section, index) => (
+        {overviewCards.map((section, index) => (
           <button className="module-card" key={section.id} onClick={() => onOpenSection(section.id)} type="button">
             <span className={`module-icon module-icon-${(index % 4) + 1}`}><section.icon size={21} color="currentColor" variant="Linear" /></span>
             <span className="module-card-copy">
