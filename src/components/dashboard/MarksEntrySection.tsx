@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Chart, SearchNormal1, TickCircle, Trash } from 'iconsax-reactjs'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Refresh, SearchNormal1, TickCircle, Trash } from 'iconsax-reactjs'
 import { useActivityAlert } from '../ui/activityAlertContext'
 import type { AuthenticatedUser } from '../../services/authService'
 import { listSubjectTeachers, type SubjectTeacherRecord } from '../../services/subjectTeacherService'
@@ -34,6 +34,19 @@ function resolvePreviewGrade(
   }
 }
 
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'ST'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function getGradeClass(grade: string): string {
+  if (!grade || grade === 'Invalid') return 'is-empty'
+  if (grade === 'F' || grade === '9') return 'is-fail'
+  return 'is-pass'
+}
+
 export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
   const isSchoolAdmin = user.role.trim().toLowerCase() === 'school_admin'
   const [assignments, setAssignments] = useState<SubjectTeacherRecord[]>([])
@@ -47,6 +60,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
   const [loadedAssignmentId, setLoadedAssignmentId] = useState<number>(0)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([])
   const { showActivityAlert } = useActivityAlert()
 
   const loadAssignments = () => {
@@ -196,6 +210,14 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
     }
   }, [activeRoster, activeRules.length])
 
+  const handleDiscardChanges = () => {
+    const resetDrafts: Record<number, string> = {}
+    for (const student of activeRoster) {
+      resetDrafts[student.student_id] = student.score === null ? '' : String(student.score)
+    }
+    setDraftScores(resetDrafts)
+  }
+
   const handleSaveAll = async () => {
     if (!activeAssignment || dirtyEntries.hasInvalid || dirtyEntries.changes.length === 0) return
     setSaving(true)
@@ -256,6 +278,13 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
     }
   }
 
+  const handleScoreKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      inputRefs.current[index + 1]?.focus()
+    }
+  }
+
   return (
     <section className="schools-page" aria-label="Enter marks">
       <div className="schools-heading">
@@ -263,78 +292,66 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
           <p className="dashboard-eyebrow">RESULTS &amp; ASSESSMENT</p>
           <h1>Enter Marks</h1>
           <p className="schools-subtitle">
-            Record scores for assigned subject teachers and automatically apply the school grading key.
+            Pick an assigned subject below, enter scores (0–100), and press Enter to jump to the next student.
           </p>
         </div>
-        <button
-          className="schools-primary-btn"
-          disabled={saving || dirtyEntries.hasInvalid || dirtyEntries.changes.length === 0}
-          onClick={() => void handleSaveAll()}
-          type="button"
-        >
-          <TickCircle size={18} color="currentColor" variant="Linear" />
-          {saving
-            ? 'Saving...'
-            : dirtyEntries.changes.length > 0
-              ? `Save marks (${dirtyEntries.changes.length})`
-              : 'Save marks'}
-        </button>
-      </div>
-
-      <div className="marks-selector-card">
-        <div className="marks-selector-fields">
-          <label className="form-field">
-            <span>Assigned subject teacher</span>
-            <select
-              disabled={loadingAssignments || filteredAssignments.length === 0}
-              onChange={(event) => setSelectedId(Number(event.target.value))}
-              value={activeAssignment?.id ?? ''}
-            >
-              {filteredAssignments.length === 0 ? (
-                <option value="">No active subject teacher assignments</option>
-              ) : (
-                filteredAssignments.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.subject_name} ({item.subject_code}) — {item.class_level} — {item.staff_name} ({item.year_label})
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
-
-          <label className="form-field">
-            <span>Filter by class</span>
-            <select
-              onChange={(event) => setClassFilter(event.target.value)}
-              value={classFilter}
-            >
-              <option value="All">All classes</option>
-              <option value="Form 1">Form 1</option>
-              <option value="Form 2">Form 2</option>
-              <option value="Form 3">Form 3</option>
-              <option value="Form 4">Form 4</option>
-            </select>
-          </label>
-
-          <label className="form-field">
-            <span>Search student</span>
-            <div className="schools-search" style={{ width: '100%' }}>
-              <SearchNormal1 size={16} color="currentColor" variant="Linear" />
-              <input
-                aria-label="Search student"
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Name or student #..."
-                type="search"
-                value={search}
-              />
-            </div>
-          </label>
+        <div className="marks-header-actions">
+          <button className="schools-secondary-btn" onClick={loadAssignments} type="button">
+            <Refresh size={16} color="currentColor" variant="Linear" />
+            Refresh
+          </button>
+          {dirtyEntries.changes.length > 0 && (
+            <button className="schools-secondary-btn" disabled={saving} onClick={handleDiscardChanges} type="button">
+              Discard
+            </button>
+          )}
+          <button
+            className="schools-primary-btn"
+            disabled={saving || dirtyEntries.hasInvalid || dirtyEntries.changes.length === 0}
+            onClick={() => void handleSaveAll()}
+            type="button"
+          >
+            <TickCircle size={18} color="currentColor" variant="Linear" />
+            {saving
+              ? 'Saving...'
+              : dirtyEntries.changes.length > 0
+                ? `Save marks (${dirtyEntries.changes.length})`
+                : 'Save marks'}
+          </button>
         </div>
-
-        <button className="schools-secondary-btn" onClick={loadAssignments} type="button">
-          Refresh
-        </button>
       </div>
+
+      {!loadingAssignments && filteredAssignments.length === 0 ? (
+        <div className="marks-empty-assignments">
+          {assignments.length === 0
+            ? 'No active subject teacher assignments found. Assign a teacher under Academics → Subject Teachers first.'
+            : 'No subject assignments match the selected class filter.'}
+        </div>
+      ) : (
+        <div className="marks-assignment-strip" aria-label="Assigned subjects">
+          {filteredAssignments.map((item) => {
+            const isSelected = activeAssignment?.id === item.id
+            return (
+              <button
+                className={`marks-assignment-card${isSelected ? ' is-selected' : ''}`}
+                key={item.id}
+                onClick={() => setSelectedId(item.id)}
+                type="button"
+              >
+                <div className="marks-assignment-top">
+                  <span className="marks-assignment-code">{item.subject_code}</span>
+                  <span className="marks-assignment-class">{item.class_level}</span>
+                </div>
+                <strong>{item.subject_name}</strong>
+                <small>
+                  {item.staff_name} · {item.year_label}
+                  {!isSchoolAdmin && item.school_name ? ` · ${item.school_name}` : ''}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div className="schools-stats" aria-label="Marks summary">
         <article className="schools-stat-card">
@@ -360,27 +377,59 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
       </div>
 
       <div className="schools-panel">
+        <div className="schools-toolbar">
+          <label className="schools-search">
+            <SearchNormal1 size={16} color="currentColor" variant="Linear" />
+            <input
+              aria-label="Search student"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search student by name or number..."
+              type="search"
+              value={search}
+            />
+          </label>
+          <div className="schools-filters">
+            <select
+              aria-label="Filter by class"
+              onChange={(event) => setClassFilter(event.target.value)}
+              value={classFilter}
+            >
+              <option value="All">All classes</option>
+              <option value="Form 1">Form 1</option>
+              <option value="Form 2">Form 2</option>
+              <option value="Form 3">Form 3</option>
+              <option value="Form 4">Form 4</option>
+            </select>
+          </div>
+        </div>
+
         {activeAssignment && (
-          <div className="marks-assignment-meta">
-            <span><strong>Teacher:</strong> {activeAssignment.staff_name} ({activeAssignment.staff_number})</span>
-            <span>·</span>
-            <span><strong>Subject:</strong> {activeAssignment.subject_name} ({activeAssignment.subject_code})</span>
-            <span>·</span>
-            <span><strong>Year:</strong> {activeAssignment.year_label}</span>
-            <span>·</span>
-            <span><strong>Mode:</strong> {schoolModeLabel(activeAssignment.school_mode)}</span>
-            {!isSchoolAdmin && (
-              <>
-                <span>·</span>
-                <span><strong>School:</strong> {activeAssignment.school_name}</span>
-              </>
+          <div className="marks-panel-banner">
+            <div className="marks-panel-title">
+              <strong>
+                {activeAssignment.subject_name} ({activeAssignment.subject_code}) · {activeAssignment.class_level}
+              </strong>
+              <span>
+                {activeAssignment.staff_name} ({activeAssignment.staff_number}) · {activeAssignment.year_label} · {schoolModeLabel(activeAssignment.school_mode)}
+                {!isSchoolAdmin && activeAssignment.school_name ? ` · ${activeAssignment.school_name}` : ''}
+              </span>
+            </div>
+            {activeRules.length > 0 && (
+              <div className="marks-scale-strip" aria-label="Grading scale">
+                <span className="marks-scale-label">Scale</span>
+                {activeRules.map((rule) => (
+                  <span className="marks-scale-chip" key={rule.id} title={rule.remark}>
+                    {rule.grade}: {rule.min_score}–{rule.max_score}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
         )}
 
         {activeAssignment && !loadingRoster && activeRules.length === 0 && (
           <p className="marks-notice-note">
-            No grading key configured for {activeAssignment.class_level === 'Form 1' || activeAssignment.class_level === 'Form 2' ? 'Junior' : 'Senior'} level in this school yet. Marks will still save, and grades will populate once grading keys are added.
+            No grading key configured for {activeAssignment.class_level === 'Form 1' || activeAssignment.class_level === 'Form 2' ? 'Junior' : 'Senior'} level in this school yet. Scores will still save, and grades will apply once grading keys are added.
           </p>
         )}
 
@@ -397,11 +446,11 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
               <tr>
                 <th>Student</th>
                 <th>Class</th>
-                <th>Score (0–100)</th>
+                <th>Score</th>
                 <th>Grade</th>
                 <th>Remark</th>
                 <th>Status</th>
-                <th className="actions-col">Actions</th>
+                <th className="actions-col">Clear</th>
               </tr>
             </thead>
             <tbody>
@@ -412,7 +461,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
               ) : !activeAssignment ? (
                 <tr>
                   <td className="schools-empty-cell" colSpan={7}>
-                    Assign a subject teacher under Academics → Subject Teachers before entering marks.
+                    Select an assigned subject above to begin entering marks.
                   </td>
                 </tr>
               ) : visibleStudents.length === 0 ? (
@@ -424,18 +473,19 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                   </td>
                 </tr>
               ) : (
-                visibleStudents.map((student) => {
+                visibleStudents.map((student, index) => {
                   const draft = draftScores[student.student_id] ?? ''
                   const saved = student.score === null ? '' : String(student.score)
                   const isDirty = draft.trim() !== saved
                   const preview = resolvePreviewGrade(draft, activeRules)
+                  const effectiveGrade = preview.grade || student.grade
 
                   return (
                     <tr key={student.student_id}>
                       <td>
                         <div className="school-name-cell">
-                          <span className="school-row-icon" aria-hidden="true">
-                            <Chart size={17} color="currentColor" variant="Linear" />
+                          <span className="marks-student-avatar" aria-hidden="true">
+                            {getInitials(student.full_name)}
                           </span>
                           <div>
                             <strong>{student.full_name}</strong>
@@ -445,26 +495,33 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                       </td>
                       <td><span className="type-pill">{student.class_level}</span></td>
                       <td>
-                        <input
-                          aria-label={`Score for ${student.full_name}`}
-                          className={`marks-score-input${!preview.valid ? ' is-invalid' : isDirty ? ' is-dirty' : ''}`}
-                          max={100}
-                          min={0}
-                          onChange={(event) =>
-                            setDraftScores((previous) => ({
-                              ...previous,
-                              [student.student_id]: event.target.value,
-                            }))
-                          }
-                          placeholder="—"
-                          step="0.01"
-                          type="number"
-                          value={draft}
-                        />
+                        <div className="marks-score-wrap">
+                          <input
+                            aria-label={`Score for ${student.full_name}`}
+                            className={`marks-score-input${!preview.valid ? ' is-invalid' : isDirty ? ' is-dirty' : ''}`}
+                            max={100}
+                            min={0}
+                            onChange={(event) =>
+                              setDraftScores((previous) => ({
+                                ...previous,
+                                [student.student_id]: event.target.value,
+                              }))
+                            }
+                            onKeyDown={(event) => handleScoreKeyDown(event, index)}
+                            placeholder="—"
+                            ref={(el) => {
+                              inputRefs.current[index] = el
+                            }}
+                            step="0.01"
+                            type="number"
+                            value={draft}
+                          />
+                          <span className="marks-score-max">/ 100</span>
+                        </div>
                       </td>
                       <td>
-                        <span className="type-pill">
-                          {preview.grade || student.grade || '—'}
+                        <span className={`grade-pill ${getGradeClass(effectiveGrade)}`}>
+                          {effectiveGrade || '—'}
                         </span>
                       </td>
                       <td>{preview.remark || student.remark || '—'}</td>
