@@ -51,7 +51,6 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All')
   const { showActivityAlert } = useActivityAlert()
@@ -87,7 +86,6 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
     setEditing(null)
     setForm(blankForm(isSchoolAdmin ? (user.school_id ?? 0) : schools[0]?.id ?? 0))
     setError(null)
-    setNotice(null)
     setModal('create')
   }
 
@@ -100,14 +98,12 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
     }
     setSaving(true)
     setError(null)
-    setNotice(null)
     try {
       const input: AcademicYearInput = { ...form, academic_year: yearValue }
       const saved = editing ? await updateAcademicYear(editing.id, input) : await createAcademicYear(input)
       setYears((previous) => editing
         ? previous.map((year) => year.id === saved.id ? saved : year).map((year) => year.school_id === saved.school_id && saved.status === 'Active' && year.id !== saved.id && year.status === 'Active' ? { ...year, status: 'Planned' } : year)
         : [saved, ...previous.map((year) => year.school_id === saved.school_id && saved.status === 'Active' && year.status === 'Active' ? { ...year, status: 'Planned' as const } : year)])
-      setNotice(editing ? 'Academic year updated.' : 'Academic year created.')
       showActivityAlert({
         title: editing ? 'Academic year updated' : 'Academic year added',
         message: `${saved.year_label} (Term ${saved.term ?? 1}) has been saved.`,
@@ -131,14 +127,12 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
       status: year.status,
     })
     setError(null)
-    setNotice(null)
     setModal('edit')
   }
 
   const openDeleteYear = (year: AcademicYearRecord) => {
     setEditing(year)
     setError(null)
-    setNotice(null)
     setModal('delete')
   }
 
@@ -146,13 +140,11 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
     if (!editing) return
     setSaving(true)
     setError(null)
-    setNotice(null)
     try {
       await deleteAcademicYear(editing.id)
       const deletedLabel = editing.year_label
       setYears((previous) => previous.filter((item) => item.id !== editing.id))
       closeModal()
-      setNotice('Academic year deleted.')
       showActivityAlert({
         title: 'Academic year deleted',
         message: `${deletedLabel} has been removed.`,
@@ -195,7 +187,6 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
 
 
       <section className="academics-panel" aria-label="Academic years list">
-        {notice && <div className="academics-banner is-success" role="status">{notice}</div>}
         {error && !modal && <div className="academics-banner is-error" role="alert">{error}</div>}
 
         <div className="academics-toolbar">
