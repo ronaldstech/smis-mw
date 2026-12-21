@@ -22,7 +22,7 @@ const EMPTY_FORM: SubjectInput = {
   status: 'Active',
 }
 
-export function SubjectsSection() {
+export function SubjectsSection({ isSystemAdmin }: { isSystemAdmin: boolean }) {
   const [subjects, setSubjects] = useState<SubjectRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -96,7 +96,12 @@ export function SubjectsSection() {
   }
 
   const openView = (subject: SubjectRecord) => { setSelected(subject); setActionError(null); setModal('view') }
-  const openDelete = (subject: SubjectRecord) => { setSelected(subject); setActionError(null); setModal('delete') }
+  const openDelete = (subject: SubjectRecord) => {
+    if (!isSystemAdmin) return
+    setSelected(subject)
+    setActionError(null)
+    setModal('delete')
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -104,7 +109,8 @@ export function SubjectsSection() {
     setActionError(null)
     try {
       if (modal === 'edit' && selected) {
-        const updated = await updateSubject(selected.id, form)
+        const payload = isSystemAdmin ? form : { ...form, subject_name: selected.subject_name }
+        const updated = await updateSubject(selected.id, payload)
         setSubjects((previous) => previous.map((subject) => subject.id === updated.id ? updated : subject))
       } else {
         const created = await createSubject(form)
@@ -119,7 +125,7 @@ export function SubjectsSection() {
   }
 
   const handleDelete = async () => {
-    if (!selected) return
+    if (!selected || !isSystemAdmin) return
     setIsSubmitting(true)
     setActionError(null)
     try {
@@ -180,7 +186,7 @@ export function SubjectsSection() {
                   <td><span className="type-pill">{schoolModeLabel(subject.school_mode)}</span></td>
                   <td><span className="type-pill">{subject.department || '—'}</span></td>
                   <td><span className={`status-pill ${subject.status === 'Active' ? 'is-active' : 'is-inactive'}`}><span />{subject.status}</span></td>
-                  <td className="actions-col"><div className="row-actions"><button aria-label={`View ${subject.subject_name}`} className="icon-action-btn" onClick={() => openView(subject)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit ${subject.subject_name}`} className="icon-action-btn" onClick={() => openEdit(subject)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete ${subject.subject_name}`} className="icon-action-btn is-danger" onClick={() => openDelete(subject)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
+                  <td className="actions-col"><div className="row-actions"><button aria-label={`View ${subject.subject_name}`} className="icon-action-btn" onClick={() => openView(subject)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit ${subject.subject_name}`} className="icon-action-btn" onClick={() => openEdit(subject)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button>{isSystemAdmin && <button aria-label={`Delete ${subject.subject_name}`} className="icon-action-btn is-danger" onClick={() => openDelete(subject)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button>}</div></td>
                 </tr>
               ))}
             </tbody>
@@ -213,7 +219,7 @@ export function SubjectsSection() {
             {(modal === 'create' || modal === 'edit') && (
               <form className="schools-form" onSubmit={(event) => void handleSubmit(event)}>
                 <div className="schools-form-grid">
-                  <label className="form-field"><span>Subject name</span><input onChange={(event) => setForm({ ...form, subject_name: event.target.value })} placeholder="e.g. Mathematics" required value={form.subject_name} /></label>
+                  <label className="form-field"><span>Subject name</span><input disabled={modal === 'edit' && !isSystemAdmin} onChange={(event) => setForm({ ...form, subject_name: event.target.value })} placeholder="e.g. Mathematics" required title={modal === 'edit' && !isSystemAdmin ? 'Only system administrators can edit subject names.' : undefined} value={form.subject_name} /></label>
                   <label className="form-field"><span>Subject code</span><input onChange={(event) => setForm({ ...form, subject_code: event.target.value })} placeholder="e.g. MATH" required value={form.subject_code} /></label>
                   <label className="form-field"><span>Department</span><select onChange={(event) => setForm({ ...form, department: event.target.value as SubjectDepartment })} required value={form.department}><option value="Sciences">Sciences</option><option value="Humanities">Humanities</option><option value="Languages">Languages</option></select></label>
                   <label className="form-field"><span>Status</span><select onChange={(event) => setForm({ ...form, status: event.target.value as SubjectStatus })} value={form.status}><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label>
@@ -240,7 +246,7 @@ export function SubjectsSection() {
               </>
             )}
 
-            {modal === 'delete' && selected && (
+            {modal === 'delete' && selected && isSystemAdmin && (
               <>
                 <p className="delete-confirm-copy">Are you sure you want to delete <strong>{selected.subject_name}</strong>? This action cannot be undone.</p>
                 <div className="schools-modal-actions">

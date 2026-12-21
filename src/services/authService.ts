@@ -56,3 +56,7 @@ export function hasWorkspaceAccess(user: AuthenticatedUser): boolean {
   return ['admin', 'system_admin', 'school_admin'].includes(user.role.trim().toLowerCase())
 }
 
+export function isSystemAdministrator(user: AuthenticatedUser): boolean {
+  return ['admin', 'system_admin'].includes(user.role.trim().toLowerCase())
+}
+

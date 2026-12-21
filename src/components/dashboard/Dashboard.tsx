@@ -18,7 +18,7 @@ import {
   UserTick,
   Warning2,
 } from 'iconsax-reactjs'
-import type { AuthenticatedUser } from '../../services/authService'
+import { isSystemAdministrator, type AuthenticatedUser } from '../../services/authService'
 import { schoolModeLabel, setSchoolMode, type SchoolMode } from '../../services/schoolMode'
 import { useSchoolMode } from '../../services/useSchoolMode'
 import { BrandMark, BrandName } from '../branding/Brand'
@@ -247,7 +247,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           ) : activeSection === 'academic-years' ? (
             <AcademicsSection user={user} />
           ) : activeSection === 'subjects' ? (
-            <SubjectsSection />
+            <SubjectsSection isSystemAdmin={isSystemAdministrator(user)} />
           ) : activeSection === 'grading-key' ? (
             <GradingKeySection />
           ) : activeSection === 'results' ? (
