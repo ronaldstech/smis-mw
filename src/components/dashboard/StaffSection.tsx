@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Add, CloseCircle, Edit2, Eye, SearchNormal1, Teacher, Trash } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import {
   createStaff,
@@ -60,6 +61,7 @@ export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boo
   const [formValues, setFormValues] = useState<StaffInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const { showActivityAlert } = useActivityAlert()
   const [actionNotice, setActionNotice] = useState<string | null>(null)
   const availableRoles = allowAdminRoles
     ? STAFF_ROLES
@@ -198,12 +200,22 @@ export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boo
         const created = await createStaff(submittedValues)
         setStaffMembers((previous) => [created, ...previous])
         setCurrentPage(1)
-        setActionNotice(`Staff account created. Initial password: 1234. Sign in with ${created.staff_number}, phone, or email.`)
+        const notice = `Initial password: 1234. Sign in with ${created.staff_number}, phone, or email.`
+        setActionNotice(`Staff account created. ${notice}`)
+        showActivityAlert({
+          title: 'Staff member added',
+          message: `${created.full_name} created. ${notice}`,
+          durationMs: 7000,
+        })
       } else if (modalMode === 'edit' && selectedStaff) {
         const updated = await updateStaff(selectedStaff.id, submittedValues)
         setStaffMembers((previous) =>
           previous.map((item) => (item.id === updated.id ? updated : item)),
         )
+        showActivityAlert({
+          title: 'Staff member updated',
+          message: `${updated.full_name} has been updated.`,
+        })
       }
       setModalMode(null)
       setSelectedStaff(null)
@@ -221,9 +233,14 @@ export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boo
 
     try {
       await deleteStaff(selectedStaff.id)
+      const deletedName = selectedStaff.full_name
       setStaffMembers((previous) => previous.filter((item) => item.id !== selectedStaff.id))
       setModalMode(null)
       setSelectedStaff(null)
+      showActivityAlert({
+        title: 'Staff member deleted',
+        message: `${deletedName} has been removed.`,
+      })
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to delete staff member.')
     } finally {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Add, Buildings2, CloseCircle, Edit2, Eye, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import {
   createSchool,
   deleteSchool,
@@ -41,6 +42,7 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
   const [formValues, setFormValues] = useState<SchoolInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const { showActivityAlert } = useActivityAlert()
 
   const fetchSchools = () => {
     setIsLoading(true)
@@ -165,11 +167,19 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
         const created = await createSchool(formValues)
         setSchools((previous) => [created, ...previous])
         setCurrentPage(1)
+        showActivityAlert({
+          title: 'School added',
+          message: `${created.name} (${created.code}) has been registered.`,
+        })
       } else if (modalMode === 'edit' && selectedSchool) {
         const updated = await updateSchool(selectedSchool.id, formValues)
         setSchools((previous) =>
           previous.map((item) => (item.id === updated.id ? updated : item)),
         )
+        showActivityAlert({
+          title: 'School updated',
+          message: `${updated.name} has been updated.`,
+        })
       }
       setModalMode(null)
       setSelectedSchool(null)
@@ -187,9 +197,14 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
 
     try {
       await deleteSchool(selectedSchool.id)
+      const deletedName = selectedSchool.name
       setSchools((previous) => previous.filter((item) => item.id !== selectedSchool.id))
       setModalMode(null)
       setSelectedSchool(null)
+      showActivityAlert({
+        title: 'School deleted',
+        message: `${deletedName} has been removed.`,
+      })
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to delete school.')
     } finally {

@@ -1,5 +1,6 @@
-﻿import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Add, Calendar, CalendarTick, CloseCircle, Edit2, Refresh, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import type { AuthenticatedUser } from '../../services/authService'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import {
@@ -16,7 +17,7 @@ import './AcademicsSection.css'
 
 type YearForm = Omit<AcademicYearInput, 'academic_year'>
 type StatusFilter = 'All' | AcademicYearStatus
-type ModalMode = 'create' | 'edit' | null
+type ModalMode = 'create' | 'edit' | 'delete' | null
 
 const currentYear = new Date().getFullYear()
 const dateFormatter = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -53,6 +54,7 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All')
+  const { showActivityAlert } = useActivityAlert()
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -106,6 +108,10 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
         ? previous.map((year) => year.id === saved.id ? saved : year).map((year) => year.school_id === saved.school_id && saved.status === 'Active' && year.id !== saved.id && year.status === 'Active' ? { ...year, status: 'Planned' } : year)
         : [saved, ...previous.map((year) => year.school_id === saved.school_id && saved.status === 'Active' && year.status === 'Active' ? { ...year, status: 'Planned' as const } : year)])
       setNotice(editing ? 'Academic year updated.' : 'Academic year created.')
+      showActivityAlert({
+        title: editing ? 'Academic year updated' : 'Academic year added',
+        message: `${saved.year_label} (Term ${saved.term ?? 1}) has been saved.`,
+      })
       closeModal()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to save academic year.')
@@ -129,17 +135,32 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
     setModal('edit')
   }
 
-  const removeYear = async (year: AcademicYearRecord) => {
-    if (!window.confirm(`Delete academic year ${year.year_label}?`)) return
+  const openDeleteYear = (year: AcademicYearRecord) => {
+    setEditing(year)
+    setError(null)
+    setNotice(null)
+    setModal('delete')
+  }
+
+  const confirmDeleteYear = async () => {
+    if (!editing) return
+    setSaving(true)
     setError(null)
     setNotice(null)
     try {
-      await deleteAcademicYear(year.id)
-      setYears((previous) => previous.filter((item) => item.id !== year.id))
-      if (editing?.id === year.id) closeModal()
+      await deleteAcademicYear(editing.id)
+      const deletedLabel = editing.year_label
+      setYears((previous) => previous.filter((item) => item.id !== editing.id))
+      closeModal()
       setNotice('Academic year deleted.')
+      showActivityAlert({
+        title: 'Academic year deleted',
+        message: `${deletedLabel} has been removed.`,
+      })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to delete academic year.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -223,7 +244,7 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
                   <td><span className="academics-term-pill">Term {year.term ?? 1}</span></td>
                   <td><div className="academics-date-range"><CalendarTick size={15} color="currentColor" variant="Linear" /><span>{formatDate(year.start_date)} <em>to</em> {formatDate(year.end_date)}</span></div></td>
                   <td><span className={`status-pill ${statusClass(year.status)}`}><span />{year.status}</span></td>
-                  <td className="actions-col"><div className="row-actions"><button aria-label={`Edit ${year.year_label}`} className="icon-action-btn" onClick={() => editYear(year)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete ${year.year_label}`} className="icon-action-btn is-danger" onClick={() => void removeYear(year)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
+                  <td className="actions-col"><div className="row-actions"><button aria-label={`Edit ${year.year_label}`} className="icon-action-btn" onClick={() => editYear(year)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete ${year.year_label}`} className="icon-action-btn is-danger" onClick={() => openDeleteYear(year)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
                 </tr>
               ))}
             </tbody>
@@ -238,18 +259,37 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
 
       {modal && (
         <div className="schools-modal-backdrop" onClick={closeModal} role="presentation">
-          <div aria-labelledby="year-modal-title" aria-modal="true" className="schools-modal" onClick={(event) => event.stopPropagation()} role="dialog">
+          <div aria-labelledby="year-modal-title" aria-modal="true" className={`schools-modal${modal === 'delete' ? ' schools-modal-sm' : ''}`} onClick={(event) => event.stopPropagation()} role="dialog">
             <div className="schools-modal-header">
               <div>
                 <p className="dashboard-eyebrow">ACADEMIC CALENDAR</p>
-                <h2 id="year-modal-title">{editing ? 'Edit academic year' : 'Add academic year'}</h2>
+                <h2 id="year-modal-title">
+                  {modal === 'delete'
+                    ? 'Delete academic year'
+                    : editing
+                      ? 'Edit academic year'
+                      : 'Add academic year'}
+                </h2>
               </div>
               <button aria-label="Close dialog" className="modal-close-btn" onClick={closeModal} type="button"><CloseCircle size={20} color="currentColor" variant="Linear" /></button>
             </div>
 
             {error && <div className="schools-form-error" role="alert">{error}</div>}
 
-            <form className="schools-form" onSubmit={(event) => void submitYear(event)}>
+            {modal === 'delete' && editing ? (
+              <>
+                <p className="delete-confirm-copy">
+                  Are you sure you want to delete academic year <strong>{editing.year_label}</strong>? This action cannot be undone.
+                </p>
+                <div className="schools-modal-actions">
+                  <button className="schools-secondary-btn" disabled={saving} onClick={closeModal} type="button">Cancel</button>
+                  <button className="schools-danger-btn" disabled={saving} onClick={() => void confirmDeleteYear()} type="button">
+                    {saving ? 'Deleting...' : 'Delete academic year'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form className="schools-form" onSubmit={(event) => void submitYear(event)}>
               <div className="schools-form-grid">
                 {!isSchoolAdmin && <label className="form-field"><span>School</span><select onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={form.school_id || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>}
                 <label className={`form-field${isSchoolAdmin ? '' : ''}`}><span>Academic year label</span><input maxLength={24} onChange={(event) => setForm({ ...form, year_label: event.target.value })} placeholder="2026/2027" pattern="20[0-9]{2}([/-](20)?[0-9]{2})?" required value={form.year_label} /></label>
@@ -266,6 +306,7 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
                 </button>
               </div>
             </form>
+            )}
           </div>
         </div>
       )}

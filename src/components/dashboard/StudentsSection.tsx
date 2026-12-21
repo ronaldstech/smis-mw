@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Add, CloseCircle, Edit2, Eye, People, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import {
   createStudent,
@@ -73,6 +74,7 @@ export function StudentsSection() {
   const [importMessage, setImportMessage] = useState<string | null>(null)
   const [isImporting, setIsImporting] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
+  const { showActivityAlert } = useActivityAlert()
 
   const downloadTemplate = () => {
     const csv = `${IMPORT_HEADERS.join(',')}\r\n${Array(IMPORT_HEADERS.length).fill('').join(',')}\r\n`
@@ -219,9 +221,17 @@ export function StudentsSection() {
         const created = await createStudent(form)
         setStudents((previous) => [created, ...previous])
         setPage(1)
+        showActivityAlert({
+          title: 'Student enrolled',
+          message: `${created.full_name} (${created.student_number}) has been added.`,
+        })
       } else if (modal === 'edit' && selected) {
         const updated = await updateStudent(selected.id, form)
         setStudents((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+        showActivityAlert({
+          title: 'Student updated',
+          message: `${updated.full_name} has been updated.`,
+        })
       }
       setModal(null)
       setSelected(null)
@@ -238,9 +248,14 @@ export function StudentsSection() {
     setActionError(null)
     try {
       await deleteStudent(selected.id)
+      const deletedName = selected.full_name
       setStudents((previous) => previous.filter((item) => item.id !== selected.id))
       setModal(null)
       setSelected(null)
+      showActivityAlert({
+        title: 'Student removed',
+        message: `${deletedName} has been deleted.`,
+      })
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to delete the student record.')
     } finally {

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
   ArrowDown2,
@@ -22,6 +22,7 @@ import { isSystemAdministrator, type AuthenticatedUser } from '../../services/au
 import { schoolModeLabel, setSchoolMode, type SchoolMode } from '../../services/schoolMode'
 import { useSchoolMode } from '../../services/useSchoolMode'
 import { BrandMark, BrandName } from '../branding/Brand'
+import { ActivityAlertProvider } from '../ui/ActivityAlert'
 import { SchoolsSection } from './SchoolsSection'
 import { StudentsSection } from './StudentsSection'
 import { StaffSection } from './StaffSection'
@@ -128,7 +129,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   }
 
   return (
-    <main className="admin-shell">
+    <ActivityAlertProvider>
+      <main className="admin-shell">
       <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
         <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
         <div className="sidebar-label">WORKSPACE</div>
@@ -284,6 +286,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
         </div>
       )}
     </main>
+    </ActivityAlertProvider>
   )
 }
 

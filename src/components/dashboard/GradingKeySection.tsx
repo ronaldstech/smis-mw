@@ -1,5 +1,6 @@
-﻿import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Add, Award, CloseCircle, Edit2, Eye, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import {
   createGradingKey,
@@ -47,6 +48,7 @@ export function GradingKeySection() {
   const [selected, setSelected] = useState<GradingKeyRecord | null>(null)
   const [form, setForm] = useState<GradingKeyInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const { showActivityAlert } = useActivityAlert()
 
   useEffect(() => {
     let cancelled = false
@@ -140,9 +142,17 @@ export function GradingKeySection() {
       if (modal === 'edit' && selected) {
         const updated = await updateGradingKey(selected.id, form)
         setKeys((previous) => previous.map((item) => item.id === updated.id ? { ...updated, level: updated.level ?? form.level } : item))
+        showActivityAlert({
+          title: 'Grading rule updated',
+          message: `Grade ${updated.grade} (${updated.min_score}-${updated.max_score}) has been updated.`,
+        })
       } else {
         const created = await createGradingKey(form)
         setKeys((previous) => [{ ...created, level: created.level ?? form.level }, ...previous])
+        showActivityAlert({
+          title: 'Grading rule added',
+          message: `Grade ${created.grade} (${created.min_score}-${created.max_score}) has been added.`,
+        })
       }
       closeModal()
     } catch (error) {
@@ -158,8 +168,13 @@ export function GradingKeySection() {
     setActionError(null)
     try {
       await deleteGradingKey(selected.id)
+      const deletedGrade = selected.grade
       setKeys((previous) => previous.filter((item) => item.id !== selected.id))
       closeModal()
+      showActivityAlert({
+        title: 'Grading rule deleted',
+        message: `Grade ${deletedGrade} has been removed.`,
+      })
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to delete the grading key.')
     } finally {

@@ -1,5 +1,6 @@
-﻿import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Add, BookSaved, CloseCircle, Edit2, Eye, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import {
   createSubject,
   deleteSubject,
@@ -34,6 +35,7 @@ export function SubjectsSection({ isSystemAdmin }: { isSystemAdmin: boolean }) {
   const [selected, setSelected] = useState<SubjectRecord | null>(null)
   const [form, setForm] = useState<SubjectInput>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const { showActivityAlert } = useActivityAlert()
 
   useEffect(() => {
     let cancelled = false
@@ -112,9 +114,17 @@ export function SubjectsSection({ isSystemAdmin }: { isSystemAdmin: boolean }) {
         const payload = isSystemAdmin ? form : { ...form, subject_name: selected.subject_name }
         const updated = await updateSubject(selected.id, payload)
         setSubjects((previous) => previous.map((subject) => subject.id === updated.id ? updated : subject))
+        showActivityAlert({
+          title: 'Subject updated',
+          message: `${updated.subject_name} (${updated.subject_code}) has been updated.`,
+        })
       } else {
         const created = await createSubject(form)
         setSubjects((previous) => [created, ...previous])
+        showActivityAlert({
+          title: 'Subject added',
+          message: `${created.subject_name} (${created.subject_code}) has been added.`,
+        })
       }
       closeModal()
     } catch (error) {
@@ -130,8 +140,13 @@ export function SubjectsSection({ isSystemAdmin }: { isSystemAdmin: boolean }) {
     setActionError(null)
     try {
       await deleteSubject(selected.id)
+      const deletedName = selected.subject_name
       setSubjects((previous) => previous.filter((subject) => subject.id !== selected.id))
       closeModal()
+      showActivityAlert({
+        title: 'Subject deleted',
+        message: `${deletedName} has been removed.`,
+      })
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Unable to delete the subject.')
     } finally {
