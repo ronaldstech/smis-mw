@@ -58,7 +58,13 @@ function statusClass(status: StudentStatus): string {
   return 'is-inactive'
 }
 
-export function StudentsSection() {
+export function StudentsSection({
+  isSchoolLocked = false,
+  lockedSchoolId = null,
+}: {
+  isSchoolLocked?: boolean
+  lockedSchoolId?: number | null
+}) {
   const [students, setStudents] = useState<StudentRecord[]>([])
   const [schools, setSchools] = useState<SchoolRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -187,8 +193,9 @@ export function StudentsSection() {
   }
 
   const openCreate = () => {
+    const defaultSchoolId = isSchoolLocked ? (lockedSchoolId ?? schools[0]?.id ?? 0) : (schools[0]?.id ?? 0)
     setSelected(null)
-    setForm({ ...EMPTY_FORM, school_id: schools[0]?.id ?? 0 })
+    setForm({ ...EMPTY_FORM, school_id: defaultSchoolId })
     setActionError(null)
     setModal('create')
   }
@@ -217,8 +224,11 @@ export function StudentsSection() {
     setIsSubmitting(true)
     setActionError(null)
     try {
+      const payload: StudentInput = isSchoolLocked
+        ? { ...form, school_id: form.school_id || lockedSchoolId || schools[0]?.id || 0 }
+        : form
       if (modal === 'create') {
-        const created = await createStudent(form)
+        const created = await createStudent(payload)
         setStudents((previous) => [created, ...previous])
         setPage(1)
         showActivityAlert({
@@ -226,7 +236,7 @@ export function StudentsSection() {
           message: `${created.full_name} (${created.student_number}) has been added.`,
         })
       } else if (modal === 'edit' && selected) {
-        const updated = await updateStudent(selected.id, form)
+        const updated = await updateStudent(selected.id, payload)
         setStudents((previous) => previous.map((item) => item.id === updated.id ? updated : item))
         showActivityAlert({
           title: 'Student updated',
@@ -345,7 +355,7 @@ export function StudentsSection() {
               <label className="form-field"><span>Date of birth</span><input onChange={(event) => setForm({ ...form, date_of_birth: event.target.value })} type="date" value={form.date_of_birth} /></label>
               <label className="form-field"><span>Class</span><select onChange={(event) => setForm({ ...form, grade: event.target.value })} required value={form.grade}><option value="" disabled>Select a class</option>{STUDENT_CLASSES.map((studentClass) => <option key={studentClass} value={studentClass}>{studentClass}</option>)}</select></label>
               <label className="form-field"><span>Status</span><select onChange={(event) => setForm({ ...form, status: event.target.value as StudentStatus })} value={form.status}><option value="Active">Active</option><option value="Inactive">Inactive</option><option value="Graduated">Graduated</option><option value="Transferred">Transferred</option></select></label>
-              <label className="form-field form-field-wide"><span>Assigned school</span><select onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={form.school_id || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name} ({school.code})</option>)}</select></label>
+              <label className="form-field form-field-wide"><span>Assigned school</span><select disabled={isSchoolLocked} onChange={(event) => setForm({ ...form, school_id: Number(event.target.value) })} required value={(isSchoolLocked ? (form.school_id || lockedSchoolId || schools[0]?.id) : form.school_id) || ''}><option value="" disabled>Select a school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name} ({school.code})</option>)}</select></label>
               <label className="form-field"><span>Guardian name</span><input maxLength={120} onChange={(event) => setForm({ ...form, guardian_name: event.target.value })} value={form.guardian_name} /></label>
               <label className="form-field"><span>Guardian phone</span><input maxLength={40} onChange={(event) => setForm({ ...form, guardian_phone: event.target.value })} type="tel" value={form.guardian_phone} /></label>
               <label className="form-field form-field-wide"><span>Email</span><input maxLength={254} onChange={(event) => setForm({ ...form, email: event.target.value })} type="email" value={form.email} /></label>

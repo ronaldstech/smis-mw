@@ -47,7 +47,14 @@ function getStatusPillClass(status: StaffStatus): string {
   return 'is-inactive'
 }
 
-export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boolean }) {
+export function StaffSection({
+  allowAdminRoles = true,
+  lockedSchoolId = null,
+}: {
+  allowAdminRoles?: boolean
+  lockedSchoolId?: number | null
+}) {
+  const isSchoolLocked = !allowAdminRoles
   const [staffMembers, setStaffMembers] = useState<StaffRecord[]>([])
   const [schools, setSchools] = useState<SchoolRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -142,8 +149,9 @@ export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boo
   }, [staffMembers])
 
   const openCreateModal = () => {
+    const defaultSchoolId = isSchoolLocked ? (lockedSchoolId ?? schools[0]?.id ?? null) : null
     setSelectedStaff(null)
-    setFormValues(EMPTY_FORM)
+    setFormValues({ ...EMPTY_FORM, school_id: defaultSchoolId })
     setActionError(null)
     setActionNotice(null)
     setModalMode('create')
@@ -188,9 +196,14 @@ export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boo
     event.preventDefault()
     const submittedForm = new FormData(event.currentTarget)
     const rawSchoolId = submittedForm.get('school_id')
+    const effectiveSchoolId = isSchoolLocked
+      ? (formValues.school_id ?? lockedSchoolId ?? schools[0]?.id ?? null)
+      : rawSchoolId === null || rawSchoolId === ''
+        ? null
+        : Number(rawSchoolId)
     const submittedValues: StaffInput = {
       ...formValues,
-      school_id: rawSchoolId === null || rawSchoolId === '' ? null : Number(rawSchoolId),
+      school_id: effectiveSchoolId,
     }
     setIsSubmitting(true)
     setActionError(null)
@@ -551,13 +564,17 @@ export function StaffSection({ allowAdminRoles = true }: { allowAdminRoles?: boo
                   <span>Assigned school</span>
                   <select
                     name="school_id"
-                    disabled={formValues.role === 'System Administrator'}
+                    disabled={isSchoolLocked || formValues.role === 'System Administrator'}
                     required={formValues.role !== 'System Administrator'}
                     onChange={(event) => {
                       const raw = event.target.value
                       setFormValues({ ...formValues, school_id: raw === '' ? null : Number(raw) })
                     }}
-                    value={formValues.role === 'System Administrator' ? '' : formValues.school_id ?? ''}
+                    value={
+                      formValues.role === 'System Administrator'
+                        ? ''
+                        : (formValues.school_id ?? (isSchoolLocked ? (lockedSchoolId ?? schools[0]?.id ?? '') : ''))
+                    }
                   >
                     <option value="" disabled={formValues.role !== 'System Administrator'}>
                       {formValues.role === 'System Administrator' ? 'No school assignment' : 'Select a school'}

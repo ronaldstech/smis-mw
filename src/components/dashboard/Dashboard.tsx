@@ -242,9 +242,15 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           ) : activeSection === 'schools' ? (
             <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} />
           ) : activeSection === 'staff' ? (
-            <StaffSection allowAdminRoles={user.role.trim().toLowerCase() !== 'school_admin'} />
+            <StaffSection
+              allowAdminRoles={user.role.trim().toLowerCase() !== 'school_admin'}
+              lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
+            />
           ) : activeSection === 'students' ? (
-            <StudentsSection />
+            <StudentsSection
+              isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
+              lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
+            />
           ) : activeSection === 'subject-teachers' ? (
             <SubjectTeachersSection user={user} />
           ) : activeSection === 'academic-years' ? (
