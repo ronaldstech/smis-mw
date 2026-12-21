@@ -27,6 +27,7 @@ import { SchoolsSection } from './SchoolsSection'
 import { StudentsSection } from './StudentsSection'
 import { StaffSection } from './StaffSection'
 import { SubjectsSection } from './SubjectsSection'
+import { SubjectTeachersSection } from './SubjectTeachersSection'
 import { GradingKeySection } from './GradingKeySection'
 import { AcademicsSection } from './AcademicsSection'
 import './Dashboard.css'
@@ -245,7 +246,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
           ) : activeSection === 'students' ? (
             <StudentsSection />
           ) : activeSection === 'subject-teachers' ? (
-            <ModulePlaceholder title="Subject Teachers" description="Assign teachers to subjects for each academic year." />
+            <SubjectTeachersSection user={user} />
           ) : activeSection === 'academic-years' ? (
             <AcademicsSection user={user} />
           ) : activeSection === 'subjects' ? (
