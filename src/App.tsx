@@ -40,7 +40,7 @@ function App() {
   }
 
   if (user && hasWorkspaceAccess(user)) {
-    return <Dashboard user={user} onSignOut={handleSignOut} />
+    return <Dashboard user={user} onSignOut={handleSignOut} onUserUpdated={setUser} />
   }
 
   if (user) {

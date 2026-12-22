@@ -9,6 +9,7 @@ import {
   Buildings2,
   Calendar,
   Chart,
+  ClipboardText,
   HamburgerMenu,
   Home2,
   People,
@@ -33,6 +34,7 @@ import { MarksEntrySection } from './MarksEntrySection'
 import { ResultsSection } from './ResultsSection'
 import { AcademicsSection } from './AcademicsSection'
 import { ActivityLogSection } from './ActivityLogSection'
+import { AccountPanel } from './AccountPanel'
 import './Dashboard.css'
 
 type SectionId =
@@ -74,7 +76,7 @@ const navItems: NavItem[] = [
       { id: 'grading-key', label: 'Grading Key', icon: Award },
     ],
   },
-  { id: 'marks-entry', label: 'Enter Marks', icon: Chart },
+  { id: 'marks-entry', label: 'Enter Marks', icon: ClipboardText },
   { id: 'results', label: 'Results', icon: Chart },
   { id: 'settings', label: 'Settings', icon: Setting2 },
   { id: 'activity-log', label: 'Activity Log', icon: Activity },
@@ -96,9 +98,10 @@ function findActiveLabel(activeSection: SectionId): string {
 interface DashboardProps {
   user: AuthenticatedUser
   onSignOut: () => Promise<void>
+  onUserUpdated: (user: AuthenticatedUser) => void
 }
 
-export function Dashboard({ user, onSignOut }: DashboardProps) {
+export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
   const isAdmin = isWorkspaceAdmin(user)
   const visibleNavItems = isAdmin
     ? navItems.filter((item) => item.id !== 'activity-log' || isSystemAdministrator(user))
@@ -108,11 +111,12 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [academicsOpen, setAcademicsOpen] = useState(true)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
-  const [accountDialog, setAccountDialog] = useState<'profile' | 'about' | null>(null)
+  const [accountPanelOpen, setAccountPanelOpen] = useState(!user.phone?.trim())
+  const [accountDialog, setAccountDialog] = useState<'about' | null>(null)
   const accountMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!accountMenuOpen && !accountDialog) return
+    if (!accountMenuOpen && !accountDialog && !accountPanelOpen) return
     const closeOnOutsideClick = (event: MouseEvent) => {
       if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
         setAccountMenuOpen(false)
@@ -122,6 +126,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       if (event.key === 'Escape') {
         setAccountMenuOpen(false)
         setAccountDialog(null)
+        if (user.phone?.trim()) setAccountPanelOpen(false)
       }
     }
     document.addEventListener('mousedown', closeOnOutsideClick)
@@ -130,7 +135,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
       document.removeEventListener('mousedown', closeOnOutsideClick)
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [accountMenuOpen, accountDialog])
+  }, [accountMenuOpen, accountDialog, accountPanelOpen, user.phone])
 
   const activeLabel = findActiveLabel(activeSection)
 
@@ -240,7 +245,7 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             </button>
             {accountMenuOpen && (
               <div className="account-dropdown" role="menu" aria-label="Account menu">
-                <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountDialog('profile') }} type="button">Profile</button>
+                <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountPanelOpen(true) }} type="button">Profile &amp; security</button>
                 <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountDialog('about') }} type="button">About</button>
                 <button className="account-logout" role="menuitem" onClick={() => { setAccountMenuOpen(false); void onSignOut() }} type="button">Logout</button>
               </div>
@@ -299,21 +304,14 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
             role="dialog"
           >
             <div className="account-dialog-heading">
-              <h2 id="account-dialog-title">{accountDialog === 'profile' ? 'Profile' : 'About SMIS-MW'}</h2>
+              <h2 id="account-dialog-title">About SMIS-MW</h2>
               <button aria-label="Close dialog" onClick={() => setAccountDialog(null)} type="button">A-</button>
             </div>
-            {accountDialog === 'profile' ? (
-              <dl className="account-profile-details">
-                <div><dt>Name</dt><dd>{user.name}</dd></div>
-                <div><dt>Email</dt><dd>{user.email}</dd></div>
-                <div><dt>Role</dt><dd>{user.role}</dd></div>
-              </dl>
-            ) : (
-              <p className="account-about-copy">SMIS-MW is the School Management Information System for managing school administration and staff records.</p>
-            )}
+            <p className="account-about-copy">SMIS-MW is the School Management Information System for managing school administration and staff records.</p>
           </section>
         </div>
       )}
+      {accountPanelOpen && <AccountPanel requiredPhone={!user.phone?.trim()} onClose={() => setAccountPanelOpen(false)} onUserUpdated={onUserUpdated} user={user} />}
     </main>
     </ActivityAlertProvider>
   )
@@ -327,11 +325,11 @@ function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser
         { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Manage student records and enrollment' },
         { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage teachers and school staff' },
         { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Manage academic years, subjects, and grading' },
-        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Record student marks for assigned classes' },
+        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: ClipboardText, description: 'Record student marks for assigned classes' },
         { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review mark entry progress by assigned staff' },
       ]
     : [
-        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: Chart, description: 'Enter marks for your assigned subjects' },
+        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: ClipboardText, description: 'Enter marks for your assigned subjects' },
         { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review progress for assigned results' },
       ]
   return (
@@ -400,7 +398,7 @@ function ModulePlaceholder({ title, description }: { title: string; description:
   )
 }
 
-export function AccessDenied({ user, onSignOut }: DashboardProps) {
+export function AccessDenied({ user, onSignOut }: Pick<DashboardProps, 'user' | 'onSignOut'>) {
   return (
     <main className="access-denied-page">
       <section className="access-denied-card">

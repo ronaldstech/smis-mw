@@ -6,6 +6,28 @@ export interface AuthenticatedUser {
   email: string
   role: string
   school_id?: number | null
+  staff_number?: string | null
+  phone?: string | null
+}
+
+export async function updateMyProfile(input: { name: string; email: string; phone: string }): Promise<AuthenticatedUser> {
+  const response = await fetch(API_ENDPOINTS.updateProfile, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
+    body: JSON.stringify(input),
+  })
+  const result = await response.json().catch(() => null) as { user?: AuthenticatedUser; message?: string } | null
+  if (!response.ok) throw new Error(result?.message ?? 'Unable to update your profile.')
+  if (!result?.user) throw new Error('The server returned an invalid profile response.')
+  return result.user
+}
+
+export async function changeMyPassword(input: { current_password: string; new_password: string }): Promise<void> {
+  const response = await fetch(API_ENDPOINTS.changePassword, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'include',
+    body: JSON.stringify(input),
+  })
+  const result = await response.json().catch(() => null) as { message?: string } | null
+  if (!response.ok) throw new Error(result?.message ?? 'Unable to change your password.')
 }
 
 interface LoginResponse {

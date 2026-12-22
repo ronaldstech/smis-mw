@@ -4,6 +4,8 @@ const API_BASE_URL =
 export const API_ENDPOINTS = {
   auth: API_BASE_URL,
   currentUser: `${API_BASE_URL}?action=me`,
+  updateProfile: `${API_BASE_URL}?action=profile/update`,
+  changePassword: `${API_BASE_URL}?action=profile/password`,
   logout: `${API_BASE_URL}?action=logout`,
   activityLogs: `${API_BASE_URL}?action=login-logs`,
   schools: `${API_BASE_URL}?action=schools`,
