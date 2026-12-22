@@ -57,6 +57,11 @@
 .overview-copy p:last-child { margin: 6px 0 0; color: #697b6b; font-size: 12px; }
 .active-badge { display: inline-flex; padding: 8px 10px; flex: none; align-items: center; gap: 8px; border: 1px solid #d9e9d8; border-radius: 999px; color: #4c7653; background: rgba(255, 255, 255, 0.65); font-size: 10px; }
 .active-badge > span { width: 6px; height: 6px; }
+.overview-metrics { display: grid; margin-top: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.overview-metric-card { display: grid; min-width: 0; gap: 7px; padding: 15px 17px; border: 1px solid #e6ece5; border-radius: 12px; background: #fff; }
+.overview-metric-card > span { color: #879389; font-size: 9px; font-weight: 750; letter-spacing: .9px; }
+.overview-metric-card > strong { overflow-wrap: anywhere; color: #294332; font-size: 25px; font-weight: 700; letter-spacing: -.8px; line-height: 1.1; }
+.overview-metric-card > small { color: #89948b; font-size: 10px; }
 
 .section-title-row { display: flex; margin: 34px 0 15px; align-items: end; justify-content: space-between; }
 .section-title-row h2, .activity-heading h2 { margin: 0; color: #2c3b31; font-size: 16px; font-weight: 650; letter-spacing: -0.3px; }
@@ -76,6 +81,7 @@
 .activity-panel { margin-top: 24px; padding: 20px 21px 18px; border: 1px solid #e7ece6; border-radius: 13px; background: #fff; }
 .activity-heading { display: flex; align-items: center; justify-content: space-between; }
 .activity-label { padding: 5px 7px; border-radius: 5px; color: #859187; background: #f4f6f3; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.activity-label-button { border: 0; cursor: pointer; font: inherit; }.activity-label-button:hover { color: #486a4b; background: #edf3eb; }
 .empty-activity { display: flex; min-height: 86px; margin-top: 15px; padding: 16px; align-items: center; gap: 13px; border-radius: 9px; background: #f8faf8; }
 .empty-activity-icon { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid #e6ece5; border-radius: 10px; color: #718772; background: #fff; }
 .empty-activity strong { color: #59675d; font-size: 11px; font-weight: 650; }
@@ -126,11 +132,24 @@
   .topbar-user { padding: 2px; }
   .topbar-user-name { display: none; }
   .admin-content { padding: 24px 16px 18px; }
+  .overview-metrics { gap: 8px; }
+  .overview-metric-card { padding: 12px 10px; gap: 6px; }
+  .overview-metric-card > span { font-size: 7px; letter-spacing: .45px; }
+  .overview-metric-card > strong { font-size: 20px; }
+  .overview-metric-card > small { font-size: 9px; line-height: 1.35; }
   .dashboard-heading { align-items: flex-start; }
   .date-chip { display: none; }
 }
 
 @media (max-width: 520px) {
+  .account-overview { min-height: 0; padding: 15px 16px; border-radius: 12px; }
+  .overview-copy { width: 100%; align-items: center; gap: 12px; }
+  .overview-icon { width: 39px; height: 39px; border-radius: 11px; }
+  .overview-icon svg { width: 20px; height: 20px; }
+  .overview-copy h2 { font-size: 15px; line-height: 1.35; letter-spacing: -.2px; }
+  .overview-metrics { margin-top: 12px; }
+  .section-title-row { margin-top: 25px; }
+  .overview-metrics { grid-template-columns: 1fr; }
   .module-grid { grid-template-columns: 1fr; }
   .account-overview { padding: 18px; align-items: flex-start; flex-direction: column; }
   .overview-copy { align-items: flex-start; }

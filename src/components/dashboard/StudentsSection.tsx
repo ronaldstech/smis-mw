@@ -72,6 +72,7 @@ export function StudentsSection({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [classFilter, setClassFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState<'All' | StudentStatus>('All')
   const [page, setPage] = useState(1)
   const [modal, setModal] = useState<ModalMode>(null)
@@ -241,9 +242,20 @@ export function StudentsSection({
     return () => { cancelled = true }
   }, [])
 
+  const availableClasses = useMemo(() => [...new Set(students.map((student) => student.grade.trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [students])
+
+  useEffect(() => {
+    if (classFilter !== 'All' && !availableClasses.includes(classFilter)) {
+      setClassFilter('All')
+      setPage(1)
+    }
+  }, [availableClasses, classFilter])
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return students.filter((student) => {
+      const matchesClass = classFilter === 'All' || student.grade.trim() === classFilter
       const matchesStatus = statusFilter === 'All' || student.status === statusFilter
       const matchesQuery = query === '' ||
         student.full_name.toLowerCase().includes(query) ||
@@ -251,9 +263,9 @@ export function StudentsSection({
         student.grade.toLowerCase().includes(query) ||
         student.school_name.toLowerCase().includes(query) ||
         student.guardian_name.toLowerCase().includes(query)
-      return matchesStatus && matchesQuery
+      return matchesClass && matchesStatus && matchesQuery
     })
-  }, [students, search, statusFilter])
+  }, [students, search, classFilter, statusFilter])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
@@ -381,6 +393,10 @@ export function StudentsSection({
         <div className="schools-toolbar">
           <label className="schools-search"><SearchNormal1 size={16} color="currentColor" variant="Linear" /><input aria-label="Search students" onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search by name, student #, grade, school, or guardian..." type="search" value={search} /></label>
           <div className="schools-filters">
+            <select aria-label="Filter by class" onChange={(event) => { setClassFilter(event.target.value); setPage(1) }} value={classFilter}>
+              <option value="All">All classes</option>
+              {availableClasses.map((studentClass) => <option key={studentClass} value={studentClass}>{studentClass}</option>)}
+            </select>
             <select aria-label="Filter by student status" onChange={(event) => { setStatusFilter(event.target.value as 'All' | StudentStatus); setPage(1) }} value={statusFilter}>
               <option value="All">All statuses</option>
               <option value="Active">Active</option>

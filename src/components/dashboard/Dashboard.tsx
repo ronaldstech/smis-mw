@@ -35,6 +35,9 @@ import { ResultsSection } from './ResultsSection'
 import { AcademicsSection } from './AcademicsSection'
 import { ActivityLogSection } from './ActivityLogSection'
 import { AccountPanel } from './AccountPanel'
+import { listSchools, type SchoolRecord } from '../../services/schoolService'
+import { listStudents, type StudentRecord } from '../../services/studentService'
+import { listStaff, type StaffRecord } from '../../services/staffService'
 import './Dashboard.css'
 
 type SectionId =
@@ -148,187 +151,220 @@ export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
   return (
     <ActivityAlertProvider>
       <main className="admin-shell">
-      <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
-        <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
-        <div className="sidebar-label">WORKSPACE</div>
-        <nav className="admin-nav" aria-label="Workspace navigation">
-          {visibleNavItems.map((item) => {
-            if (item.children) {
-              const isGroupActive = academicsChildIds.has(activeSection)
+        <aside className={`admin-sidebar${menuOpen ? ' is-open' : ''}`}>
+          <a className="admin-brand" href="/" aria-label="SMIS-MW home"><BrandMark /><BrandName /></a>
+          <div className="sidebar-label">WORKSPACE</div>
+          <nav className="admin-nav" aria-label="Workspace navigation">
+            {visibleNavItems.map((item) => {
+              if (item.children) {
+                const isGroupActive = academicsChildIds.has(activeSection)
+                return (
+                  <div className="nav-group" key={item.label}>
+                    <button
+                      aria-expanded={academicsOpen}
+                      className={`admin-nav-item nav-group-toggle${isGroupActive ? ' is-active' : ''}`}
+                      onClick={() => setAcademicsOpen((open) => !open)}
+                      type="button"
+                    >
+                      <span className="nav-glyph" aria-hidden="true"><item.icon size={19} color="currentColor" variant="Linear" /></span>
+                      {item.label}
+                      <span className={`nav-caret${academicsOpen ? ' is-open' : ''}`} aria-hidden="true">
+                        <ArrowDown2 size={15} color="currentColor" variant="Linear" />
+                      </span>
+                    </button>
+                    {academicsOpen && (
+                      <div className="nav-submenu">
+                        {item.children.map((child) => (
+                          <button
+                            aria-current={activeSection === child.id ? 'page' : undefined}
+                            className={`admin-nav-item nav-subitem${activeSection === child.id ? ' is-active' : ''}`}
+                            key={child.id}
+                            onClick={() => openSection(child.id)}
+                            type="button"
+                          >
+                            <span className="nav-glyph" aria-hidden="true"><child.icon size={17} color="currentColor" variant="Linear" /></span>
+                            {child.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              }
+
               return (
-                <div className="nav-group" key={item.label}>
-                  <button
-                    aria-expanded={academicsOpen}
-                    className={`admin-nav-item nav-group-toggle${isGroupActive ? ' is-active' : ''}`}
-                    onClick={() => setAcademicsOpen((open) => !open)}
-                    type="button"
-                  >
-                    <span className="nav-glyph" aria-hidden="true"><item.icon size={19} color="currentColor" variant="Linear" /></span>
-                    {item.label}
-                    <span className={`nav-caret${academicsOpen ? ' is-open' : ''}`} aria-hidden="true">
-                      <ArrowDown2 size={15} color="currentColor" variant="Linear" />
-                    </span>
-                  </button>
-                  {academicsOpen && (
-                    <div className="nav-submenu">
-                      {item.children.map((child) => (
-                        <button
-                          aria-current={activeSection === child.id ? 'page' : undefined}
-                          className={`admin-nav-item nav-subitem${activeSection === child.id ? ' is-active' : ''}`}
-                          key={child.id}
-                          onClick={() => openSection(child.id)}
-                          type="button"
-                        >
-                          <span className="nav-glyph" aria-hidden="true"><child.icon size={17} color="currentColor" variant="Linear" /></span>
-                          {child.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <button
+                  aria-current={activeSection === item.id ? 'page' : undefined}
+                  className={`admin-nav-item${activeSection === item.id ? ' is-active' : ''}`}
+                  key={item.id}
+                  onClick={() => openSection(item.id)}
+                  type="button"
+                >
+                  <span className="nav-glyph" aria-hidden="true"><item.icon size={19} color="currentColor" variant="Linear" /></span>
+                  {item.label}
+                </button>
               )
-            }
+            })}
+          </nav>
+          <div className="sidebar-bottom">
+            <div className="sidebar-status"><span />{schoolModeLabel(schoolMode)} mode</div>
+            <button className="sidebar-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
+          </div>
+        </aside>
 
-            return (
-              <button
-                aria-current={activeSection === item.id ? 'page' : undefined}
-                className={`admin-nav-item${activeSection === item.id ? ' is-active' : ''}`}
-                key={item.id}
-                onClick={() => openSection(item.id)}
-                type="button"
-              >
-                <span className="nav-glyph" aria-hidden="true"><item.icon size={19} color="currentColor" variant="Linear" /></span>
-                {item.label}
-              </button>
-            )
-          })}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-status"><span />{schoolModeLabel(schoolMode)} mode</div>
-          <button className="sidebar-signout" onClick={() => void onSignOut()} type="button">Sign out</button>
-        </div>
-      </aside>
-
-      <section className="admin-main">
-        <header className="admin-topbar">
-          <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button"><HamburgerMenu size={22} color="currentColor" variant="Linear" /></button>
-          <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeLabel}</strong></div>
-          <div className="topbar-actions">
-            <div className="mode-switch" aria-label="School mode">
-              <span className="mode-switch-label">Mode</span>
-              <div className="mode-switch-buttons" role="group" aria-label="Select school mode">
-                {(['day', 'open'] as SchoolMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-label={schoolModeLabel(mode)}
-                    className={`mode-switch-btn${schoolMode === mode ? ' is-active' : ''}`}
-                    aria-pressed={schoolMode === mode}
-                    onClick={() => setSchoolMode(mode)}
-                  >
-                    <span className="mode-label-full">{schoolModeLabel(mode)}</span>
-                    <span className="mode-label-short">{mode === 'open' ? 'Open' : 'Day'}</span>
-                  </button>
-                ))}
+        <section className="admin-main">
+          <header className="admin-topbar">
+            <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} type="button"><HamburgerMenu size={22} color="currentColor" variant="Linear" /></button>
+            <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeLabel}</strong></div>
+            <div className="topbar-actions">
+              <div className="mode-switch" aria-label="School mode">
+                <span className="mode-switch-label">Mode</span>
+                <div className="mode-switch-buttons" role="group" aria-label="Select school mode">
+                  {(['day', 'open'] as SchoolMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-label={schoolModeLabel(mode)}
+                      className={`mode-switch-btn${schoolMode === mode ? ' is-active' : ''}`}
+                      aria-pressed={schoolMode === mode}
+                      onClick={() => setSchoolMode(mode)}
+                    >
+                      <span className="mode-label-full">{schoolModeLabel(mode)}</span>
+                      <span className="mode-label-short">{mode === 'open' ? 'Open' : 'Day'}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="topbar-account" ref={accountMenuRef}>
+                <button
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                  className="topbar-user"
+                  onClick={() => setAccountMenuOpen((open) => !open)}
+                  type="button"
+                >
+                  <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
+                  <span className="topbar-user-name">{user.name}</span>
+                </button>
+                {accountMenuOpen && (
+                  <div className="account-dropdown" role="menu" aria-label="Account menu">
+                    <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountPanelOpen(true) }} type="button">Profile &amp; security</button>
+                    <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountDialog('about') }} type="button">About</button>
+                    <button className="account-logout" role="menuitem" onClick={() => { setAccountMenuOpen(false); void onSignOut() }} type="button">Logout</button>
+                  </div>
+                )}
               </div>
             </div>
-          <div className="topbar-account" ref={accountMenuRef}>
-            <button
-              aria-expanded={accountMenuOpen}
-              aria-haspopup="menu"
-              className="topbar-user"
-              onClick={() => setAccountMenuOpen((open) => !open)}
-              type="button"
-            >
-              <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
-              <span className="topbar-user-name">{user.name}</span>
-            </button>
-            {accountMenuOpen && (
-              <div className="account-dropdown" role="menu" aria-label="Account menu">
-                <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountPanelOpen(true) }} type="button">Profile &amp; security</button>
-                <button role="menuitem" onClick={() => { setAccountMenuOpen(false); setAccountDialog('about') }} type="button">About</button>
-                <button className="account-logout" role="menuitem" onClick={() => { setAccountMenuOpen(false); void onSignOut() }} type="button">Logout</button>
-              </div>
+          </header>
+
+          <div className="admin-content" key={schoolMode}>
+            {activeSection === 'dashboard' ? (
+              <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
+            ) : activeSection === 'marks-entry' ? (
+              <MarksEntrySection user={user} />
+            ) : activeSection === 'results' ? (
+              <ResultsSection />
+            ) : !isAdmin ? (
+              <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
+            ) : activeSection === 'schools' ? (
+              <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} isSystemAdmin={isSystemAdministrator(user)} />
+            ) : activeSection === 'staff' ? (
+              <StaffSection
+                allowAdminRoles={user.role.trim().toLowerCase() !== 'school_admin'}
+                lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
+              />
+            ) : activeSection === 'students' ? (
+              <StudentsSection
+                isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
+                lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
+              />
+            ) : activeSection === 'subject-teachers' ? (
+              <SubjectTeachersSection user={user} />
+            ) : activeSection === 'academic-years' ? (
+              <AcademicsSection user={user} />
+            ) : activeSection === 'subjects' ? (
+              <SubjectsSection isSystemAdmin={isSystemAdministrator(user)} />
+            ) : activeSection === 'grading-key' ? (
+              <GradingKeySection
+                isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
+                lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
+              />
+            ) : activeSection === 'activity-log' && isSystemAdministrator(user) ? (
+              <ActivityLogSection />
+            ) : (
+              <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
             )}
+            <footer className="admin-footer">Ac {new Date().getFullYear()} SMIS-MW <span>School Management Information System</span></footer>
           </div>
+        </section>
+        {accountDialog && (
+          <div className="account-dialog-backdrop" onClick={() => setAccountDialog(null)} role="presentation">
+            <section
+              aria-labelledby="account-dialog-title"
+              aria-modal="true"
+              className="account-dialog"
+              onClick={(event) => event.stopPropagation()}
+              role="dialog"
+            >
+              <div className="account-dialog-heading">
+                <h2 id="account-dialog-title">About SMIS-MW</h2>
+                <button aria-label="Close dialog" onClick={() => setAccountDialog(null)} type="button">A-</button>
+              </div>
+              <p className="account-about-copy">SMIS-MW is the School Management Information System for managing school administration and staff records.</p>
+            </section>
           </div>
-        </header>
-
-        <div className="admin-content" key={schoolMode}>
-          {activeSection === 'dashboard' ? (
-            <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
-          ) : activeSection === 'marks-entry' ? (
-            <MarksEntrySection user={user} />
-          ) : activeSection === 'results' ? (
-            <ResultsSection />
-          ) : !isAdmin ? (
-            <Overview user={user} onOpenSection={openSection} schoolMode={schoolMode} />
-          ) : activeSection === 'schools' ? (
-            <SchoolsSection canManageSchools={user.role.trim().toLowerCase() !== 'school_admin'} />
-          ) : activeSection === 'staff' ? (
-            <StaffSection
-              allowAdminRoles={user.role.trim().toLowerCase() !== 'school_admin'}
-              lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
-            />
-          ) : activeSection === 'students' ? (
-            <StudentsSection
-              isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
-              lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
-            />
-          ) : activeSection === 'subject-teachers' ? (
-            <SubjectTeachersSection user={user} />
-          ) : activeSection === 'academic-years' ? (
-            <AcademicsSection user={user} />
-          ) : activeSection === 'subjects' ? (
-            <SubjectsSection isSystemAdmin={isSystemAdministrator(user)} />
-          ) : activeSection === 'grading-key' ? (
-            <GradingKeySection
-              isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
-              lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
-            />
-          ) : activeSection === 'activity-log' && isSystemAdministrator(user) ? (
-            <ActivityLogSection />
-          ) : (
-            <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
-          )}
-          <footer className="admin-footer">Ac {new Date().getFullYear()} SMIS-MW <span>School Management Information System</span></footer>
-        </div>
-      </section>
-      {accountDialog && (
-        <div className="account-dialog-backdrop" onClick={() => setAccountDialog(null)} role="presentation">
-          <section
-            aria-labelledby="account-dialog-title"
-            aria-modal="true"
-            className="account-dialog"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-          >
-            <div className="account-dialog-heading">
-              <h2 id="account-dialog-title">About SMIS-MW</h2>
-              <button aria-label="Close dialog" onClick={() => setAccountDialog(null)} type="button">A-</button>
-            </div>
-            <p className="account-about-copy">SMIS-MW is the School Management Information System for managing school administration and staff records.</p>
-          </section>
-        </div>
-      )}
-      {accountPanelOpen && <AccountPanel requiredPhone={!user.phone?.trim()} onClose={() => setAccountPanelOpen(false)} onUserUpdated={onUserUpdated} user={user} />}
-    </main>
+        )}
+        {accountPanelOpen && <AccountPanel requiredPhone={!user.phone?.trim()} onClose={() => setAccountPanelOpen(false)} onUserUpdated={onUserUpdated} user={user} />}
+      </main>
     </ActivityAlertProvider>
   )
 }
 
 function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser; onOpenSection: (section: SectionId) => void; schoolMode: SchoolMode }) {
   const isAdmin = isWorkspaceAdmin(user)
-  const overviewCards = isAdmin
+  const isSystemAdmin = isSystemAdministrator(user)
+  const isSchoolAdmin = user.role.trim().toLowerCase() === 'school_admin'
+  const [summary, setSummary] = useState<{
+    schools: SchoolRecord[] | null
+    students: StudentRecord[] | null
+    staff: StaffRecord[] | null
+  } | null>(null)
+
+  useEffect(() => {
+    if (!isAdmin) return
+    let cancelled = false
+    void Promise.allSettled([listSchools(), listStudents(schoolMode), listStaff()]).then(([schools, students, staff]) => {
+      if (cancelled) return
+      setSummary({
+        schools: schools.status === 'fulfilled' ? schools.value : null,
+        students: students.status === 'fulfilled' ? students.value : null,
+        staff: staff.status === 'fulfilled' ? staff.value : null,
+      })
+    })
+    return () => { cancelled = true }
+  }, [isAdmin, schoolMode])
+
+  const school = summary?.schools?.[0]
+  const overviewCards = isSystemAdmin
     ? [
-        { id: 'schools' as SectionId, label: 'Schools', icon: Buildings2, description: 'Manage school profiles and campuses' },
-        { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Manage student records and enrollment' },
-        { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage teachers and school staff' },
-        { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Manage academic years, subjects, and grading' },
-        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: ClipboardText, description: 'Record student marks for assigned classes' },
-        { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review mark entry progress by assigned staff' },
+      { id: 'schools' as SectionId, label: 'Schools', icon: Buildings2, description: 'Manage institutions across the system' },
+      { id: 'students' as SectionId, label: 'Students', icon: People, description: 'Review student records system-wide' },
+      { id: 'staff' as SectionId, label: 'Staff', icon: Teacher, description: 'Manage administrators and school staff' },
+      { id: 'academic-years' as SectionId, label: 'Academics', icon: Book1, description: 'Configure shared academic settings' },
+      { id: 'activity-log' as SectionId, label: 'Activity Log', icon: Activity, description: 'Review recent system-wide changes' },
+      { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: ClipboardText, description: 'Record marks for assigned classes' },
+      { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review mark entry progress across schools' },
+    ]
+    : isSchoolAdmin
+      ? [
+        { id: 'schools' as SectionId, label: 'My School', icon: Buildings2, description: school?.name ?? 'View your assigned school profile' },
+        { id: 'students' as SectionId, label: 'Enrolment', icon: People, description: 'Manage learners at your school' },
+        { id: 'staff' as SectionId, label: 'School Staff', icon: Teacher, description: 'View and manage your school team' },
+        { id: 'academic-years' as SectionId, label: 'School Academics', icon: Book1, description: 'Manage your school year and subjects' },
+        { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: ClipboardText, description: 'Record marks for your school classes' },
+        { id: 'results' as SectionId, label: 'School Results', icon: Chart, description: 'Review results and school progress' },
       ]
-    : [
+      : [
         { id: 'marks-entry' as SectionId, label: 'Enter Marks', icon: ClipboardText, description: 'Enter marks for your assigned subjects' },
         { id: 'results' as SectionId, label: 'Results', icon: Chart, description: 'Review progress for assigned results' },
       ]
@@ -336,9 +372,9 @@ function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser
     <>
       <div className="dashboard-heading">
         <div>
-          <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
+          <p className="dashboard-eyebrow">{isSystemAdmin ? 'SYSTEM ADMINISTRATION' : isSchoolAdmin ? 'SCHOOL WORKSPACE' : 'SCHOOL ADMINISTRATION'}</p>
           <h1>Good day, {user.name.split(' ')[0]}</h1>
-          <p>Here is your school workspace at a glance.</p>
+          <p>{isSystemAdmin ? 'Here is the system-wide picture at a glance.' : isSchoolAdmin ? `Here is ${school?.name ?? 'your school'} at a glance.` : 'Here is your teaching workspace at a glance.'}</p>
         </div>
         <div className="date-chip"><span className="date-dot" /> {schoolModeLabel(schoolMode)}</div>
       </div>
@@ -347,16 +383,25 @@ function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser
         <div className="overview-copy">
           <span className="overview-icon"><ShieldTick size={23} color="currentColor" variant="Linear" /></span>
           <div>
-            <p className="overview-kicker">YOUR ACCOUNT</p>
-            <h2>Your workspace is ready</h2>
-            <p>Signed in as {user.email}. Your role is <strong>{user.role}</strong>. Current mode: <strong>{schoolModeLabel(schoolMode)}</strong>.</p>
+            <h2>{isSystemAdmin ? 'System overview' : isSchoolAdmin ? (school?.name ?? 'School overview') : 'Your workspace is ready'}</h2>
           </div>
         </div>
-        <span className="active-badge"><span /> Active session</span>
       </section>
 
+      {isAdmin && <section className="overview-metrics" aria-label={isSystemAdmin ? 'System summary' : 'School summary'}>
+        {isSystemAdmin ? <>
+          <MetricCard label="REGISTERED SCHOOLS" value={summary?.schools?.length ?? '—'} hint={`${summary?.schools?.filter((item) => item.status === 'Active').length ?? '—'} active`} />
+          <MetricCard label="STUDENTS" value={summary?.students?.length ?? '—'} hint="Across all schools" />
+          <MetricCard label="SCHOOL STAFF" value={summary?.staff?.length ?? '—'} hint="Across all schools" />
+        </> : <>
+          <MetricCard label="ENROLLED LEARNERS" value={summary?.students?.length ?? '—'} hint={school?.name ?? 'Assigned school'} />
+          <MetricCard label="ACTIVE LEARNERS" value={summary?.students?.filter((item) => item.status === 'Active').length ?? '—'} hint="Currently enrolled" />
+          <MetricCard label="SCHOOL STAFF" value={summary?.staff?.length ?? '—'} hint="Assigned to your school" />
+        </>}
+      </section>}
+
       <div className="section-title-row">
-        <div><h2>School management</h2><p>Choose an area to continue setting up your workspace.</p></div>
+        <div><h2>{isSystemAdmin ? 'System management' : isSchoolAdmin ? 'Your school' : 'Teaching workspace'}</h2><p>{isSystemAdmin ? 'Manage platform-wide data and review school activity.' : isSchoolAdmin ? 'Open an area to manage daily school operations.' : 'Choose an area to continue your teaching work.'}</p></div>
       </div>
       <div className="module-grid">
         {overviewCards.map((section, index) => (
@@ -371,15 +416,19 @@ function Overview({ user, onOpenSection, schoolMode }: { user: AuthenticatedUser
         ))}
       </div>
 
-      <section className="activity-panel">
-        <div className="activity-heading"><div><h2>Recent activity</h2><p>Updates from across your school</p></div><span className="activity-label">LIVE FEED</span></div>
+      {isAdmin && <section className="activity-panel">
+        <div className="activity-heading"><div><h2>{isSystemAdmin ? 'System oversight' : 'School operations'}</h2><p>{isSystemAdmin ? 'Use the activity log to review changes across all schools.' : 'Your dashboard counts reflect your assigned school only.'}</p></div>{isSystemAdmin && <button className="activity-label activity-label-button" onClick={() => onOpenSection('activity-log')} type="button">VIEW ACTIVITY LOG</button>}</div>
         <div className="empty-activity">
           <span className="empty-activity-icon"><Activity size={19} color="currentColor" variant="Linear" /></span>
-          <div><strong>No activity to show yet</strong><p>Activity will appear here when school management modules are connected.</p></div>
+          <div><strong>{isSystemAdmin ? 'System activity is available' : 'School data is scoped to your account'}</strong><p>{isSystemAdmin ? 'Open the activity log to see recent sign-ins and recorded system changes.' : 'Students, staff, and school details shown here belong to your assigned school.'}</p></div>
         </div>
-      </section>
+      </section>}
     </>
   )
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+  return <article className="overview-metric-card"><span>{label}</span><strong>{value}</strong><small>{hint}</small></article>
 }
 
 function ModulePlaceholder({ title, description }: { title: string; description: string }) {

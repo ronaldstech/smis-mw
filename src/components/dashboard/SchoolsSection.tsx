@@ -29,7 +29,7 @@ const EMPTY_FORM: SchoolInput = {
   status: 'Active',
 }
 
-export function SchoolsSection({ canManageSchools = true }: { canManageSchools?: boolean }) {
+export function SchoolsSection({ canManageSchools = true, isSystemAdmin = true }: { canManageSchools?: boolean; isSystemAdmin?: boolean }) {
   const [schools, setSchools] = useState<SchoolRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -113,6 +113,7 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
       districts: districtCount,
     }
   }, [schools])
+  const assignedSchool = schools[0]
 
   const openCreateModal = () => {
     setSelectedSchool(null)
@@ -219,16 +220,16 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
     <section className="schools-page" aria-label="Schools management">
       <div className="schools-heading">
         <div>
-          <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
-          <h1>Schools</h1>
-          <p className="schools-subtitle">Manage registered schools, campuses, and leadership contacts.</p>
+          <p className="dashboard-eyebrow">{isSystemAdmin ? 'SCHOOL ADMINISTRATION' : 'YOUR SCHOOL'}</p>
+          <h1>{isSystemAdmin ? 'Schools' : assignedSchool?.name || 'My School'}</h1>
+          <p className="schools-subtitle">{isSystemAdmin ? 'Manage registered schools, campuses, and leadership contacts.' : 'View the school profile assigned to your account.'}</p>
         </div>
         {canManageSchools && <button className="schools-primary-btn" onClick={openCreateModal} type="button">
           <Add size={18} color="currentColor" variant="Linear" /> Add school
         </button>}
       </div>
 
-      <div className="schools-stats" aria-label="Schools summary">
+      {isSystemAdmin ? <div className="schools-stats" aria-label="Schools summary">
         <article className="schools-stat-card">
           <span className="stat-label">TOTAL SCHOOLS</span>
           <strong className="stat-value">{stats.total}</strong>
@@ -249,7 +250,12 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
           <strong className="stat-value">{stats.districts}</strong>
           <small className="stat-meta">Covered regions</small>
         </article>
-      </div>
+      </div> : <div className="schools-stats school-profile-stats" aria-label="Assigned school information">
+        <article className="schools-stat-card"><span className="stat-label">SCHOOL CODE</span><strong className="stat-value">{assignedSchool?.code || '—'}</strong><small className="stat-meta">Institution identifier</small></article>
+        <article className="schools-stat-card"><span className="stat-label">SCHOOL TYPE</span><strong className="stat-value">{assignedSchool?.type || '—'}</strong><small className="stat-meta">Education level</small></article>
+        <article className="schools-stat-card"><span className="stat-label">DISTRICT</span><strong className="stat-value">{assignedSchool?.district || '—'}</strong><small className="stat-meta">School location</small></article>
+        <article className="schools-stat-card"><span className="stat-label">STATUS</span><strong className="stat-value">{assignedSchool?.status || '—'}</strong><small className="stat-meta">Current registration</small></article>
+      </div>}
 
       <div className="schools-panel">
         <div className="schools-toolbar">
@@ -326,7 +332,7 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
                 <tr>
                   <td className="schools-empty-cell" colSpan={7}>
                     {schools.length === 0
-                      ? 'No schools registered yet. Click "Add school" to create the first record.'
+                      ? isSystemAdmin ? 'No schools registered yet. Click "Add school" to create the first record.' : 'No school is assigned to your account. Contact a system administrator.'
                       : 'No schools match the current search or filters.'}
                   </td>
                 </tr>
@@ -598,9 +604,7 @@ export function SchoolsSection({ canManageSchools = true }: { canManageSchools?:
 
             <div className="schools-modal-actions">
               <button className="schools-secondary-btn" onClick={closeModal} type="button">Close</button>
-              <button className="schools-primary-btn" onClick={() => openEditModal(selectedSchool)} type="button">
-                Edit school
-              </button>
+              {canManageSchools && <button className="schools-primary-btn" onClick={() => openEditModal(selectedSchool)} type="button">Edit school</button>}
             </div>
           </div>
         </div>
