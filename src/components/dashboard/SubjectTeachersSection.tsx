@@ -16,7 +16,6 @@ import {
   type SubjectTeacherRecord,
   type SubjectTeacherStatus,
 } from '../../services/subjectTeacherService'
-import { schoolModeLabel } from '../../services/schoolMode'
 import './SchoolsSection.css'
 
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null

@@ -45,6 +45,8 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
   const [assignments, setAssignments] = useState<SubjectTeacherRecord[]>([])
   const [selectedId, setSelectedId] = useState<number>(0)
   const [classFilter, setClassFilter] = useState<string>('All')
+  const [assignmentSearch, setAssignmentSearch] = useState('')
+  const [assignmentPage, setAssignmentPage] = useState(1)
   const [search, setSearch] = useState('')
   const [roster, setRoster] = useState<StudentMarkRow[]>([])
   const [rules, setRules] = useState<GradingRule[]>([])
@@ -64,7 +66,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
         const activeRows = rows.filter((row) => row.status === 'Active')
         setAssignments(activeRows)
         setSelectedId((prev) =>
-          activeRows.some((item) => item.id === prev) ? prev : (activeRows[0]?.id ?? 0),
+          activeRows.some((item) => item.id === prev) ? prev : 0,
         )
       })
       .catch((error: unknown) => {
@@ -83,7 +85,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
         const activeRows = rows.filter((row) => row.status === 'Active')
         setAssignments(activeRows)
         setSelectedId((prev) =>
-          activeRows.some((item) => item.id === prev) ? prev : (activeRows[0]?.id ?? 0),
+          activeRows.some((item) => item.id === prev) ? prev : 0,
         )
       })
       .catch((error: unknown) => {
@@ -99,7 +101,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
     }
   }, [])
 
-  const filteredAssignments = useMemo(
+  const classAssignments = useMemo(
     () =>
       assignments.filter(
         (item) => classFilter === 'All' || item.class_level === classFilter,
@@ -107,9 +109,20 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
     [assignments, classFilter],
   )
 
+  const filteredAssignments = useMemo(() => {
+    const query = assignmentSearch.trim().toLowerCase()
+    return classAssignments.filter((item) =>
+      !query || `${item.subject_name} ${item.subject_code} ${item.class_level} ${item.staff_name} ${item.year_label} ${item.school_name}`.toLowerCase().includes(query),
+    )
+  }, [assignmentSearch, classAssignments])
+
+  const assignmentPageCount = Math.max(1, Math.ceil(filteredAssignments.length / 4))
+  const currentAssignmentPage = Math.min(assignmentPage, assignmentPageCount)
+  const visibleAssignments = filteredAssignments.slice((currentAssignmentPage - 1) * 4, currentAssignmentPage * 4)
+
   const activeAssignment = useMemo(
-    () => filteredAssignments.find((item) => item.id === selectedId) ?? filteredAssignments[0] ?? null,
-    [filteredAssignments, selectedId],
+    () => classAssignments.find((item) => item.id === selectedId) ?? null,
+    [classAssignments, selectedId],
   )
 
   useEffect(() => {
@@ -296,13 +309,39 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
         </div>
       </div>
 
+      <section className="marks-assignment-picker" aria-label="Choose a subject assignment">
+        <div className="marks-assignment-heading">
+          <div><h2>Choose a subject</h2><p>Select the class assignment whose marks you want to enter.</p></div>
+          <span className="marks-assignment-count">{filteredAssignments.length} assignment{filteredAssignments.length === 1 ? '' : 's'}</span>
+        </div>
+        {classAssignments.length > 0 && <label className="marks-assignment-search"><SearchNormal1 size={16} color="currentColor" variant="Linear" /><input aria-label="Search subject assignments" onChange={(event) => { setAssignmentSearch(event.target.value); setAssignmentPage(1) }} placeholder="Search subject, teacher, class, or year..." type="search" value={assignmentSearch} /></label>}
       {!loadingAssignments && filteredAssignments.length === 0 ? (
         <div className="marks-empty-assignments">
           {assignments.length === 0
             ? 'No active subject teacher assignments found. Assign a teacher under Academics → Subject Teachers first.'
-            : 'No subject assignments match the selected class filter.'}
+            : classAssignments.length === 0 ? 'No subject assignments match the selected class filter.' : 'No assignments match your search. Try another subject, teacher, class, or year.'}
         </div>
       ) : (
+        <>
+        <div className="schools-table-wrap marks-assignment-table-wrap">
+          <table className="schools-table marks-assignment-table">
+            <thead><tr><th>Subject</th><th>Subject teacher</th><th>Class</th><th className="marks-assignment-year">Academic year</th>{!isSchoolAdmin && <th className="marks-assignment-school">School</th>}<th className="actions-col">Action</th></tr></thead>
+            <tbody>{visibleAssignments.map((item) => {
+              const isSelected = activeAssignment?.id === item.id
+              return <tr className={isSelected ? 'is-selected' : undefined} key={item.id}>
+                <td><strong>{item.subject_name}</strong><small className="marks-assignment-code-cell">{item.subject_code}</small></td>
+                <td>{item.staff_name}</td>
+                <td><span className="marks-assignment-class">{item.class_level}</span></td>
+                <td className="marks-assignment-year">{item.year_label}</td>
+                {!isSchoolAdmin && <td className="marks-assignment-school">{item.school_name}</td>}
+                <td className="actions-col"><button aria-label={`Open marks for ${item.subject_name}, ${item.class_level}`} aria-pressed={isSelected} className={`marks-assignment-select${isSelected ? ' is-selected' : ''}`} onClick={() => setSelectedId(item.id)} type="button">{isSelected ? 'Selected' : 'Open'}</button></td>
+              </tr>
+            })}</tbody>
+          </table>
+        </div>
+        {filteredAssignments.length > 4 && <div className="marks-assignment-pagination"><span>Showing {(currentAssignmentPage - 1) * 4 + 1}–{Math.min(currentAssignmentPage * 4, filteredAssignments.length)} of {filteredAssignments.length} assignments</span><div className="schools-pagination" aria-label="Subject assignment pages"><button disabled={currentAssignmentPage <= 1} onClick={() => setAssignmentPage((page) => Math.max(1, page - 1))} type="button">Previous</button><button className="is-current" type="button">{currentAssignmentPage}</button><button disabled={currentAssignmentPage >= assignmentPageCount} onClick={() => setAssignmentPage((page) => Math.min(assignmentPageCount, page + 1))} type="button">Next</button></div></div>}
+        </>
+      )}
         <div className="marks-assignment-strip" aria-label="Assigned subjects">
           {filteredAssignments.map((item) => {
             const isSelected = activeAssignment?.id === item.id
@@ -311,6 +350,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                 className={`marks-assignment-card${isSelected ? ' is-selected' : ''}`}
                 key={item.id}
                 onClick={() => setSelectedId(item.id)}
+                aria-pressed={isSelected}
                 type="button"
               >
                 <div className="marks-assignment-top">
@@ -318,6 +358,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                   <span className="marks-assignment-class">{item.class_level}</span>
                 </div>
                 <strong>{item.subject_name}</strong>
+                {isSelected && <span className="marks-assignment-selected"><TickCircle size={15} color="currentColor" variant="Bold" />Selected</span>}
                 <small>
                   {item.staff_name} · {item.year_label}
                   {!isSchoolAdmin && item.school_name ? ` · ${item.school_name}` : ''}
@@ -326,7 +367,8 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
             )
           })}
         </div>
-      )}
+
+      </section>
 
       <div className="schools-stats" aria-label="Marks summary">
         <article className="schools-stat-card">
@@ -366,7 +408,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
           <div className="schools-filters">
             <select
               aria-label="Filter by class"
-              onChange={(event) => setClassFilter(event.target.value)}
+              onChange={(event) => { setClassFilter(event.target.value); setAssignmentPage(1) }}
               value={classFilter}
             >
               <option value="All">All classes</option>

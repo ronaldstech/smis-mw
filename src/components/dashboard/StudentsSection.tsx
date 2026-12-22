@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Add, CloseCircle, Edit2, Eye, People, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { Add, CloseCircle, Edit2, Eye, SearchNormal1, Trash } from 'iconsax-reactjs'
 import { useActivityAlert } from '../ui/activityAlertContext'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import { getSchoolMode, schoolModeLabel } from '../../services/schoolMode'
