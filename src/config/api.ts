@@ -5,6 +5,7 @@ export const API_ENDPOINTS = {
   auth: API_BASE_URL,
   currentUser: `${API_BASE_URL}?action=me`,
   logout: `${API_BASE_URL}?action=logout`,
+  activityLogs: `${API_BASE_URL}?action=login-logs`,
   schools: `${API_BASE_URL}?action=schools`,
   schoolCreate: `${API_BASE_URL}?action=schools/create`,
   schoolUpdate: `${API_BASE_URL}?action=schools/update`,

@@ -32,6 +32,7 @@ import { GradingKeySection } from './GradingKeySection'
 import { MarksEntrySection } from './MarksEntrySection'
 import { ResultsSection } from './ResultsSection'
 import { AcademicsSection } from './AcademicsSection'
+import { ActivityLogSection } from './ActivityLogSection'
 import './Dashboard.css'
 
 type SectionId =
@@ -46,6 +47,7 @@ type SectionId =
   | 'results'
   | 'marks-entry'
   | 'settings'
+  | 'activity-log'
 
 type IconComponent = typeof Home2
 
@@ -75,6 +77,7 @@ const navItems: NavItem[] = [
   { id: 'marks-entry', label: 'Enter Marks', icon: Chart },
   { id: 'results', label: 'Results', icon: Chart },
   { id: 'settings', label: 'Settings', icon: Setting2 },
+  { id: 'activity-log', label: 'Activity Log', icon: Activity },
 ]
 
 const academicsChildIds = new Set<SectionId>(['subject-teachers', 'academic-years', 'subjects', 'grading-key'])
@@ -98,7 +101,7 @@ interface DashboardProps {
 export function Dashboard({ user, onSignOut }: DashboardProps) {
   const isAdmin = isWorkspaceAdmin(user)
   const visibleNavItems = isAdmin
-    ? navItems
+    ? navItems.filter((item) => item.id !== 'activity-log' || isSystemAdministrator(user))
     : navItems.filter((item) => item.id === 'dashboard' || item.id === 'marks-entry' || item.id === 'results')
   const schoolMode = useSchoolMode()
   const [activeSection, setActiveSection] = useState<SectionId>('dashboard')
@@ -278,6 +281,8 @@ export function Dashboard({ user, onSignOut }: DashboardProps) {
               isSchoolLocked={user.role.trim().toLowerCase() === 'school_admin'}
               lockedSchoolId={user.role.trim().toLowerCase() === 'school_admin' ? (user.school_id ?? null) : null}
             />
+          ) : activeSection === 'activity-log' && isSystemAdministrator(user) ? (
+            <ActivityLogSection />
           ) : (
             <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
           )}
