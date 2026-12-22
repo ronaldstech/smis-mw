@@ -325,12 +325,12 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
         <>
         <div className="schools-table-wrap marks-assignment-table-wrap">
           <table className="schools-table marks-assignment-table">
-            <thead><tr><th>Subject</th><th>Subject teacher</th><th>Class</th><th className="marks-assignment-year">Academic year</th>{!isSchoolAdmin && <th className="marks-assignment-school">School</th>}<th className="actions-col">Action</th></tr></thead>
+            <thead><tr><th>Subject</th><th className="marks-assignment-teacher-col">Subject teacher</th><th>Class</th><th className="marks-assignment-year">Academic year</th>{!isSchoolAdmin && <th className="marks-assignment-school">School</th>}<th className="actions-col">Action</th></tr></thead>
             <tbody>{visibleAssignments.map((item) => {
               const isSelected = activeAssignment?.id === item.id
               return <tr className={isSelected ? 'is-selected' : undefined} key={item.id}>
                 <td><strong>{item.subject_name}</strong><small className="marks-assignment-code-cell">{item.subject_code}</small></td>
-                <td>{item.staff_name}</td>
+                <td className="marks-assignment-teacher-col"><span className="marks-assignment-teacher-person"><span aria-hidden="true" className="marks-assignment-teacher-avatar">{item.staff_name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('')}</span><strong>{item.staff_name}</strong></span></td>
                 <td><span className="marks-assignment-class">{item.class_level}</span></td>
                 <td className="marks-assignment-year">{item.year_label}</td>
                 {!isSchoolAdmin && <td className="marks-assignment-school">{item.school_name}</td>}

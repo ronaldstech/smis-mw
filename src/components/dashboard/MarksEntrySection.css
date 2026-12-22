@@ -30,6 +30,7 @@
 .marks-assignment-table-wrap { border: 1px solid #e5ebe4; border-radius: 12px; }
 .marks-assignment-table { min-width: 700px; }
 .marks-assignment-table tbody tr { transition: background 120ms ease; }
+.marks-assignment-table tbody tr td { border-bottom: 1px solid #efd37a; }
 .marks-assignment-table tbody tr:nth-child(odd) { background: #f8faf7; }
 .marks-assignment-table tbody tr:nth-child(even) { background: #fff; }
 .marks-assignment-table tbody tr:hover { background: #eef5ed; }
@@ -37,9 +38,15 @@
 .marks-assignment-table tbody tr.is-selected:hover { background: #e9f3e8; }
 .marks-assignment-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 #327248; }
 .marks-assignment-table td:first-child strong { display: block; color: #22372a; font-size: 12px; }
+.marks-assignment-table th.marks-assignment-teacher-col { color: #315f40; }
+.marks-assignment-teacher-person { display: inline-flex; max-width: 100%; min-width: 0; padding: 3px 7px 3px 3px; align-items: center; gap: 6px; border: 1px solid #e5ebe3; border-radius: 999px; color: #34493a; background: rgba(255, 255, 255, .82); box-sizing: border-box; }
+.marks-assignment-teacher-avatar { display: grid; width: 27px; height: 27px; flex: none; place-items: center; border: 1px solid #d6e6d4; border-radius: 50%; color: #2c6540; background: linear-gradient(145deg, #e9f4e8, #d9ebd8); font-size: 10px; font-weight: 750; letter-spacing: .2px; }
+.marks-assignment-teacher-person strong { overflow: hidden; color: #34493a; font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.marks-assignment-table tbody tr.is-selected .marks-assignment-teacher-person { border-color: #c7ddc7; background: #fff; }
 .marks-assignment-code-cell { display: block; margin-top: 3px; color: #7b8a7e; font-size: 10px; }
-.marks-assignment-select { min-height: 31px; padding: 0 11px; border: 1px solid #dce8dc; border-radius: 8px; color: #315f40; background: #f4f8f2; font: inherit; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.marks-assignment-select:hover, .marks-assignment-select.is-selected { border-color: #28523f; color: #fff; background: #28523f; }
+.marks-assignment-select { min-height: 31px; padding: 0 11px; border: 1px solid #b94137; border-radius: 8px; color: #fff; background: #b94137; font: inherit; font-size: 10px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.marks-assignment-select:hover { border-color: #e8c3bd; color: #a34239; background: #fff5f3; }
+.marks-assignment-select.is-selected { border-color: #b94137; color: #fff; background: #b94137; }
 .marks-assignment-select:focus-visible { outline: 3px solid rgba(50, 114, 72, .22); outline-offset: 2px; }
 .marks-assignment-pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #849087; font-size: 11px; }
 .marks-assignment-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -328,6 +335,9 @@
   .marks-assignment-table th:nth-child(1), .marks-assignment-table td:nth-child(1) { width: 34%; }
   .marks-assignment-table th:nth-child(2), .marks-assignment-table td:nth-child(2) { width: 29%; }
   .marks-assignment-table th:nth-child(3), .marks-assignment-table td:nth-child(3) { width: 17%; }
+  .marks-assignment-teacher-avatar { width: 23px; height: 23px; font-size: 9px; }
+  .marks-assignment-teacher-person { gap: 4px; }
+  .marks-assignment-teacher-person strong { font-size: 10px; }
   .marks-assignment-table th:last-child, .marks-assignment-table td:last-child { width: 20%; padding-right: 5px; padding-left: 3px; white-space: nowrap; }
   .marks-assignment-select { min-height: 30px; padding: 0 6px; font-size: 9px; }
   .marks-assignment-card { gap: 7px; padding: 13px 14px; }
