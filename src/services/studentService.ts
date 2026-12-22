@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
-import { withSchoolMode } from './schoolMode'
+import { getSchoolMode, withSchoolMode, type SchoolMode } from './schoolMode'
 
 export type StudentGender = 'Female' | 'Male' | 'Other'
 export type StudentStatus = 'Active' | 'Inactive' | 'Graduated' | 'Transferred'
@@ -42,8 +42,8 @@ async function parseResponse<T>(response: Response, fallbackMessage: string): Pr
   return result as T
 }
 
-export async function listStudents(): Promise<StudentRecord[]> {
-  const response = await fetch(withSchoolMode(API_ENDPOINTS.students), {
+export async function listStudents(mode: SchoolMode = getSchoolMode()): Promise<StudentRecord[]> {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.students, mode), {
     headers: { Accept: 'application/json' },
     credentials: 'include',
   })
@@ -51,8 +51,8 @@ export async function listStudents(): Promise<StudentRecord[]> {
   return Array.isArray(result?.students) ? result.students : []
 }
 
-export async function createStudent(input: StudentInput): Promise<StudentRecord> {
-  const response = await fetch(withSchoolMode(API_ENDPOINTS.studentCreate), {
+export async function createStudent(input: StudentInput, mode: SchoolMode = getSchoolMode()): Promise<StudentRecord> {
+  const response = await fetch(withSchoolMode(API_ENDPOINTS.studentCreate, mode), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     credentials: 'include',

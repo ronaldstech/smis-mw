@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Add, CloseCircle, Edit2, Eye, People, SearchNormal1, Trash } from 'iconsax-reactjs'
 import { useActivityAlert } from '../ui/activityAlertContext'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
+import { getSchoolMode, schoolModeLabel } from '../../services/schoolMode'
 import {
   createStudent,
   deleteStudent,
@@ -18,7 +19,7 @@ import './StudentsSection.css'
 type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
 const PAGE_SIZE = 10
 const STUDENT_CLASSES = ['Form 1', 'Form 2', 'Form 3', 'Form 4'] as const
-const IMPORT_HEADERS = ['first_name', 'last_name', 'middle_name', 'gender', 'date_of_birth', 'class', 'school_code', 'guardian_name', 'guardian_phone', 'email', 'status']
+const IMPORT_HEADERS = ['first_name', 'last_name', 'middle_name', 'gender', 'date_of_birth', 'class', 'guardian_name', 'guardian_phone', 'email', 'status']
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []
@@ -80,6 +81,8 @@ export function StudentsSection({
   const [isImporting, setIsImporting] = useState(false)
   const importInput = useRef<HTMLInputElement>(null)
   const { showActivityAlert } = useActivityAlert()
+  const importSchool = schools.find((school) => school.id === lockedSchoolId) ?? null
+  const canImport = isSchoolLocked && importSchool !== null
 
   const downloadTemplate = () => {
     const csv = `${IMPORT_HEADERS.join(',')}\r\n${Array(IMPORT_HEADERS.length).fill('').join(',')}\r\n`
@@ -92,7 +95,6 @@ export function StudentsSection({
   }
 
   const exportStudents = () => {
-    const schoolById = new Map(schools.map((school) => [school.id, school]))
     const rows = filtered.map((student) => [
       student.first_name,
       student.last_name,
@@ -100,7 +102,6 @@ export function StudentsSection({
       student.gender,
       student.date_of_birth,
       student.grade,
-      schoolById.get(student.school_id)?.code ?? '',
       student.guardian_name,
       student.guardian_phone,
       student.email,
@@ -120,6 +121,11 @@ export function StudentsSection({
   }
 
   const importStudents = async (file: File) => {
+    if (!canImport || lockedSchoolId === null) {
+      showActivityAlert({ title: 'Import unavailable', message: 'Student imports are available only to school administrators assigned to a school.', tone: 'error' })
+      return
+    }
+    const importMode = getSchoolMode()
     setIsImporting(true)
     try {
       const text = (await file.text()).replace(/^\uFEFF/, '')
@@ -134,7 +140,10 @@ export function StudentsSection({
           throw new Error(`Row ${index + 2} has ${cells.length} columns; the template requires ${IMPORT_HEADERS.length}.`)
         }
       })
-      const schoolByCode = new Map(schools.map((school) => [school.code.trim().toLowerCase(), school]))
+      const currentRows = await listStudents(importMode)
+      setStudents(currentRows)
+      const seenEmails = new Set<string>()
+      const seenIdentities = new Set<string>()
       let added = 0
       const errors: string[] = []
       for (let index = 1; index < rows.length; index += 1) {
@@ -142,28 +151,53 @@ export function StudentsSection({
         if (cells.every((cell) => !cell.trim())) continue
         const value = (key: string) => cells[headers.indexOf(key)]?.trim() ?? ''
         const rowNumber = index + 1
-        const school = schoolByCode.get(value('school_code').toLowerCase())
+        const firstName = value('first_name')
+        const lastName = value('last_name')
+        const middleName = value('middle_name')
         const gender = value('gender') || 'Female'
         const grade = value('class')
-        if (!value('first_name') || !value('last_name')) { errors.push(`Row ${rowNumber}: first_name and last_name are required.`); continue }
+        if (!firstName || !lastName) { errors.push(`Row ${rowNumber}: first_name and last_name are required.`); continue }
         if (!STUDENT_CLASSES.includes(grade as typeof STUDENT_CLASSES[number])) { errors.push(`Row ${rowNumber}: class must be Form 1, Form 2, Form 3, or Form 4.`); continue }
-        if (!school) { errors.push(`Row ${rowNumber}: school_code does not match a school.`); continue }
         if (!['Female', 'Male', 'Other'].includes(gender)) { errors.push(`Row ${rowNumber}: gender must be Female, Male, or Other.`); continue }
         const status = value('status') || 'Active'
         if (!['Active', 'Inactive', 'Graduated', 'Transferred'].includes(status)) { errors.push(`Row ${rowNumber}: status must be Active, Inactive, Graduated, or Transferred.`); continue }
-        const input: StudentInput = {
-          first_name: value('first_name'), last_name: value('last_name'), middle_name: value('middle_name'),
-          gender: gender as StudentGender, date_of_birth: value('date_of_birth'), grade, school_id: school.id,
-          guardian_name: value('guardian_name'), guardian_phone: value('guardian_phone'), email: value('email'), status: status as StudentStatus,
+        const email = value('email').toLowerCase()
+        const dateOfBirth = value('date_of_birth')
+        const guardianPhone = value('guardian_phone')
+        const identity = [firstName, middleName, lastName, gender, grade, dateOfBirth, guardianPhone]
+          .map((part) => part.trim().toLowerCase()).join('|')
+        if (email && (seenEmails.has(email) || currentRows.some((student) => student.school_id === lockedSchoolId && student.email.toLowerCase() === email))) {
+          errors.push(`Row ${rowNumber}: this email already belongs to a student in your school or appears twice in the file.`)
+          continue
         }
-        try { await createStudent(input); added += 1 } catch (error) {
+        if (seenIdentities.has(identity) || currentRows.some((student) => {
+          if (student.school_id !== lockedSchoolId) return false
+          const existingName = [student.first_name, student.middle_name, student.last_name].map((part) => part.trim().toLowerCase()).join('|')
+          const existingIdentity = [existingName, student.gender, student.grade, student.date_of_birth, student.guardian_phone]
+            .map((part) => String(part ?? '').trim().toLowerCase()).join('|')
+          return existingIdentity === identity
+        })) {
+          errors.push(`Row ${rowNumber}: this student appears to be a duplicate in your school or in the file.`)
+          continue
+        }
+        if (email) seenEmails.add(email)
+        seenIdentities.add(identity)
+        const input: StudentInput = {
+          first_name: firstName, last_name: lastName, middle_name: middleName,
+          gender: gender as StudentGender, date_of_birth: dateOfBirth, grade, school_id: lockedSchoolId,
+          guardian_name: value('guardian_name'), guardian_phone: guardianPhone, email: value('email'), status: status as StudentStatus,
+        }
+        try { await createStudent(input, importMode); added += 1 } catch (error) {
           errors.push(`Row ${rowNumber}: ${error instanceof Error ? error.message : 'Unable to create student.'}`)
         }
       }
-      if (added) { const updated = await listStudents(); setStudents(updated); setPage(1) }
+      if (added) {
+        if (getSchoolMode() === importMode) setStudents(await listStudents(importMode))
+        setPage(1)
+      }
       showActivityAlert({
         title: added > 0 ? 'Students imported' : 'Import completed',
-        message: `${added} student${added === 1 ? '' : 's'} imported.${errors.length ? ` ${errors.length} row${errors.length === 1 ? '' : 's'} skipped: ${errors.slice(0, 3).join(' ')}` : ''}`,
+        message: `${added} student${added === 1 ? '' : 's'} imported to ${importSchool.name} in ${schoolModeLabel(importMode)} mode.${errors.length ? ` ${errors.length} row${errors.length === 1 ? '' : 's'} skipped: ${errors.slice(0, 3).join(' ')}` : ''}`,
         tone: errors.length > 0 && added === 0 ? 'error' : 'success',
         durationMs: 6500,
       })
@@ -328,11 +362,13 @@ export function StudentsSection({
           <Add size={18} color="currentColor" variant="Linear" /> Add student
         </button>
         <div className="student-import-actions">
-          <button className="schools-secondary-btn" onClick={downloadTemplate} type="button">Download import template</button>
           <button className="schools-secondary-btn" disabled={filtered.length === 0} onClick={exportStudents} type="button">Export students CSV</button>
-          <button className="schools-secondary-btn" disabled={isImporting || schools.length === 0} onClick={() => importInput.current?.click()} type="button">{isImporting ? 'Importing...' : 'Import students'}</button>
-          <input ref={importInput} accept=".csv,text/csv" aria-label="Choose student template CSV" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importStudents(file) }} type="file" />
-          <small>Excel compatible CSV. Use school codes: {schools.map((school) => school.code).join(', ') || 'none available'}.</small>
+          {canImport && <>
+            <button className="schools-secondary-btn" onClick={downloadTemplate} type="button">Download import template</button>
+            <button className="schools-secondary-btn" disabled={isImporting} onClick={() => importInput.current?.click()} type="button">{isImporting ? 'Importing...' : 'Import students'}</button>
+            <input ref={importInput} accept=".csv,text/csv" aria-label="Choose student import template CSV" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importStudents(file) }} type="file" />
+            <small>Excel-compatible CSV for {importSchool.name}. All rows will be saved in {schoolModeLabel(getSchoolMode())} mode.</small>
+          </>}
         </div>
       </div>
 
