@@ -58,7 +58,7 @@ export function LoginForm({ onAuthenticated }: LoginFormProps) {
         <div className="form-heading">
           <p className="eyebrow">WELCOME BACK</p>
           <h2 id="login-heading">Sign in to your account</h2>
-          <p>Enter your school account details to continue.</p>
+          <p>Use your staff number, phone, or email to access your workspace.</p>
         </div>
         <form className="login-form" onSubmit={handleSubmit}>
           <EmailField />
@@ -69,7 +69,7 @@ export function LoginForm({ onAuthenticated }: LoginFormProps) {
               <span>Remember me</span>
             </label>
           </div>
-          <button className="submit-button" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+          <button className={`submit-button${isSubmitting ? ' is-loading' : ''}`} type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? 'Signing in…' : 'Sign in'}
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
