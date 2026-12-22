@@ -241,6 +241,24 @@
   padding-bottom: 76px;
 }
 
+@media (max-width: 640px) {
+  .marks-page .schools-table-wrap { overflow-x: hidden; }
+  .marks-page .schools-table { width: 100%; table-layout: fixed; }
+  .marks-page .schools-table th,
+  .marks-page .schools-table td { padding: 9px 6px; font-size: 10px; overflow-wrap: anywhere; }
+  .marks-page .schools-table th { font-size: 8px; }
+  .marks-page .schools-table th:nth-child(4), .marks-page .schools-table td:nth-child(4),
+  .marks-page .schools-table th:nth-child(5), .marks-page .schools-table td:nth-child(5),
+  .marks-page .schools-table th:nth-child(6), .marks-page .schools-table td:nth-child(6) { display: none; }
+  .marks-page .schools-table th:nth-child(1), .marks-page .schools-table td:nth-child(1) { width: 38%; }
+  .marks-page .schools-table th:nth-child(2), .marks-page .schools-table td:nth-child(2) { width: 18%; }
+  .marks-page .schools-table th:nth-child(3), .marks-page .schools-table td:nth-child(3) { width: 27%; }
+  .marks-page .schools-table th:nth-child(7), .marks-page .schools-table td:nth-child(7) { display: table-cell; width: 17%; white-space: nowrap; }
+  .marks-page .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; white-space: nowrap; }
+  .marks-page .icon-action-btn { width: 25px; height: 25px; border-radius: 6px; }
+  .marks-page .icon-action-btn.is-danger { border-color: #f0deda; color: #a44b42; background: #fff6f4; }
+}
+
 .marks-floating-bar {
   position: fixed;
   bottom: 22px;

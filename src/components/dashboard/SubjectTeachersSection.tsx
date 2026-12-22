@@ -282,7 +282,7 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
     }
   }
 
-  const columnCount = isSchoolAdmin ? 6 : 7
+  const columnCount = isSchoolAdmin ? 4 : 5
 
   return (
     <section className="schools-page" aria-label="Subject teachers">
@@ -379,9 +379,7 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
                 <th>Teacher</th>
                 <th>Subject</th>
                 <th>Class</th>
-                <th>Academic Year</th>
                 {!isSchoolAdmin && <th>School</th>}
-                <th>Status</th>
                 <th className="actions-col">Actions</th>
               </tr>
             </thead>
@@ -419,19 +417,7 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
                       </div>
                     </td>
                     <td><span className="type-pill">{item.class_level}</span></td>
-                    <td>
-                      <div className="school-contact-cell">
-                        <span>{item.year_label || '—'}</span>
-                        <small>Term {item.term} · {schoolModeLabel(item.school_mode)}</small>
-                      </div>
-                    </td>
                     {!isSchoolAdmin && <td>{item.school_name || '—'}</td>}
-                    <td>
-                      <span className={`status-pill ${item.status === 'Active' ? 'is-active' : 'is-inactive'}`}>
-                        <span />
-                        {item.status}
-                      </span>
-                    </td>
                     <td className="actions-col">
                       <div className="row-actions">
                         <button

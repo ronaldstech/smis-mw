@@ -416,15 +416,15 @@ export function StudentsSection({
             <tbody>
               {isLoading ? <tr><td className="schools-empty-cell" colSpan={7}>Loading students...</td></tr> : visibleStudents.length === 0 ? <tr><td className="schools-empty-cell" colSpan={7}>{students.length === 0 ? 'No students registered yet. Click "Add student" to enrol the first student.' : 'No students match the current search or filters.'}</td></tr> : visibleStudents.map((student) => (
                 <tr key={student.id}>
-                  <td><div className="school-name-cell"><span className="school-row-icon" aria-hidden="true"><People size={17} color="currentColor" variant="Linear" /></span><div><strong>{student.full_name}</strong><small>{student.student_number}</small></div></div></td>
+                  <td><div className="school-name-cell"><div><strong>{student.full_name}</strong><small>{student.student_number}</small></div></div></td>
                   <td>{student.gender}</td>
                   <td><span className="type-pill">{student.grade}</span></td>
                   <td>{student.school_name}</td>
                   <td><div className="school-contact-cell"><span>{student.guardian_name || '—'}</span><small>{student.guardian_phone || student.email || '—'}</small></div></td>
                   <td><span className={`status-pill ${statusClass(student.status)}`}><span />{student.status}</span></td>
                   <td className="actions-col"><div className="row-actions">
-                    <button aria-label={`View ${student.full_name}`} className="icon-action-btn" onClick={() => { setSelected(student); setModal('view') }} title="View details" type="button"><Eye size={16} color="currentColor" variant="Linear" /></button>
-                    <button aria-label={`Edit ${student.full_name}`} className="icon-action-btn" onClick={() => openEdit(student)} title="Edit student" type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button>
+                    <button aria-label={`View ${student.full_name}`} className="icon-action-btn is-view" onClick={() => { setSelected(student); setModal('view') }} title="View details" type="button"><Eye size={16} color="currentColor" variant="Linear" /></button>
+                    <button aria-label={`Edit ${student.full_name}`} className="icon-action-btn is-edit" onClick={() => openEdit(student)} title="Edit student" type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button>
                     <button aria-label={`Delete ${student.full_name}`} className="icon-action-btn is-danger" onClick={() => { setSelected(student); setActionError(null); setModal('delete') }} title="Delete student" type="button"><Trash size={16} color="currentColor" variant="Linear" /></button>
                   </div></td>
                 </tr>

@@ -41,12 +41,6 @@ const EMPTY_FORM: StaffInput = {
   status: 'Active',
 }
 
-function getStatusPillClass(status: StaffStatus): string {
-  if (status === 'Active') return 'is-active'
-  if (status === 'On Leave') return 'is-leave'
-  return 'is-inactive'
-}
-
 export function StaffSection({
   allowAdminRoles = true,
   lockedSchoolId = null,
@@ -287,7 +281,7 @@ export function StaffSection({
   const endItem = Math.min(safePage * PAGE_SIZE, filteredStaff.length)
 
   return (
-    <section className="schools-page" aria-label="Staff management">
+    <section className="schools-page staff-workspace" aria-label="Staff management">
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">SCHOOL ADMINISTRATION</p>
@@ -389,18 +383,17 @@ export function StaffSection({
                 <th>Department</th>
                 <th>School</th>
                 <th>Contact</th>
-                <th>Status</th>
                 <th className="actions-col">Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td className="schools-empty-cell" colSpan={7}>Loading staff...</td>
+                  <td className="schools-empty-cell" colSpan={6}>Loading staff...</td>
                 </tr>
               ) : paginatedStaff.length === 0 ? (
                 <tr>
-                  <td className="schools-empty-cell" colSpan={7}>
+                  <td className="schools-empty-cell" colSpan={6}>
                     {staffMembers.length === 0
                       ? 'No staff members registered yet. Click "Add staff" to create the first record.'
                       : 'No staff members match the current search or filters.'}
@@ -429,17 +422,11 @@ export function StaffSection({
                         <small>{member.phone || '—'}</small>
                       </div>
                     </td>
-                    <td>
-                      <span className={`status-pill ${getStatusPillClass(member.status)}`}>
-                        <span />
-                        {member.status}
-                      </span>
-                    </td>
                     <td className="actions-col">
                       <div className="row-actions">
                         <button
                           aria-label={`View ${member.full_name}`}
-                          className="icon-action-btn"
+                          className="icon-action-btn is-view"
                           onClick={() => openViewModal(member)}
                           title="View details"
                           type="button"
@@ -448,7 +435,7 @@ export function StaffSection({
                         </button>
                         {(allowAdminRoles || !ADMIN_ROLES.includes(member.role)) && <button
                           aria-label={`Edit ${member.full_name}`}
-                          className="icon-action-btn"
+                          className="icon-action-btn is-edit"
                           onClick={() => openEditModal(member)}
                           title="Edit staff member"
                           type="button"

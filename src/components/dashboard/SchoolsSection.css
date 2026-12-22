@@ -57,6 +57,10 @@
 .icon-action-btn { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #e4eae3; border-radius: 8px; color: #56665b; background: #fff; cursor: pointer; transition: border-color 140ms ease, color 140ms ease, background 140ms ease; }
 .icon-action-btn:hover { border-color: #c5d4c3; color: #214d36; background: #f3f7f2; }
 .icon-action-btn.is-danger:hover { border-color: #ebc9c5; color: #a7382e; background: #fdf3f2; }
+.icon-action-btn.is-view { border-color: #dce8f0; color: #47758f; background: #f2f8fc; }
+.icon-action-btn.is-view:hover { border-color: #bdd2e0; color: #315d78; background: #e8f2f8; }
+.icon-action-btn.is-edit { border-color: #dce9dc; color: #4c7953; background: #f2f8f1; }
+.icon-action-btn.is-edit:hover { border-color: #c3d9c2; color: #315f3d; background: #e8f3e7; }
 
 .schools-table-footer { display: flex; padding: 13px 18px; align-items: center; justify-content: space-between; gap: 12px; color: #8b958d; font-size: 11px; }
 .schools-pagination { display: flex; align-items: center; gap: 6px; }
@@ -95,12 +99,89 @@
 }
 
 @media (max-width: 640px) {
+  .subjects-page .schools-table-wrap, .grading-key-page .schools-table-wrap { overflow-x: hidden; }
+  .subjects-page .schools-table, .grading-key-page .schools-table { width: 100%; table-layout: fixed; }
+  .subjects-page .schools-table th, .subjects-page .schools-table td,
+  .grading-key-page .schools-table th, .grading-key-page .schools-table td { padding: 9px 6px; font-size: 10px; overflow-wrap: anywhere; }
+  .subjects-page .schools-table th, .grading-key-page .schools-table th { font-size: 8px; }
+  .subjects-page .schools-table th:nth-child(2), .subjects-page .schools-table td:nth-child(2),
+  .subjects-page .schools-table th:nth-child(3), .subjects-page .schools-table td:nth-child(3),
+  .subjects-page .schools-table th:nth-child(4), .subjects-page .schools-table td:nth-child(4) { display: none; }
+  .subjects-page .schools-table th:nth-child(1), .subjects-page .schools-table td:nth-child(1) { width: 52%; }
+  .subjects-page .schools-table th:nth-child(5), .subjects-page .schools-table td:nth-child(5) { width: 17%; }
+  .subjects-page .schools-table th:nth-child(6), .subjects-page .schools-table td:nth-child(6) { display: table-cell; width: 31%; white-space: nowrap; }
+  .subjects-page .row-actions, .grading-key-page .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; white-space: nowrap; }
+  .subjects-page .icon-action-btn, .grading-key-page .icon-action-btn { width: 24px; height: 24px; border-radius: 6px; }
+  .subjects-page .icon-action-btn svg, .grading-key-page .icon-action-btn svg { width: 13px; height: 13px; }
+  .subjects-page .school-row-icon, .grading-key-page .school-row-icon { display: none; }
+  .grading-key-page .schools-table th:nth-child(3), .grading-key-page .schools-table td:nth-child(3),
+  .grading-key-page .schools-table th:nth-child(4), .grading-key-page .schools-table td:nth-child(4),
+  .grading-key-page .schools-table th:nth-child(5), .grading-key-page .schools-table td:nth-child(5) { display: none; }
+  .grading-key-page .schools-table th:nth-child(1), .grading-key-page .schools-table td:nth-child(1) { width: 35%; }
+  .grading-key-page .schools-table th:nth-child(2), .grading-key-page .schools-table td:nth-child(2) { width: 25%; }
+  .grading-key-page .schools-table th:nth-child(6), .grading-key-page .schools-table td:nth-child(6) { display: table-cell; width: 40%; white-space: nowrap; }
   .schools-heading,
   .schools-toolbar,
   .schools-table-footer { align-items: stretch; flex-direction: column; }
+  .schools-page { gap: 15px; }
+  .schools-heading { gap: 10px; }
+  .schools-heading h1 { font-size: 25px; letter-spacing: -.8px; }
+  .schools-subtitle { margin-top: 5px; font-size: 11px; line-height: 1.45; }
+  .schools-primary-btn,
+  .schools-secondary-btn,
+  .schools-danger-btn { min-height: 35px; padding: 0 12px; gap: 6px; border-radius: 8px; font-size: 11px; }
+  .schools-stats { gap: 8px; }
+  .schools-stat-card { gap: 5px; padding: 11px 12px; border-radius: 10px; }
+  .stat-label { font-size: 7px; letter-spacing: .65px; }
+  .stat-value, .school-profile-stats .stat-value { font-size: 17px; letter-spacing: -.4px; }
+  .stat-meta { font-size: 8px; line-height: 1.3; }
+  .schools-panel { border-radius: 11px; }
+  .schools-toolbar { padding: 11px 12px; gap: 9px; }
   .schools-search { width: 100%; }
+  .schools-search { min-height: 35px; padding: 0 10px; gap: 7px; }
+  .schools-search input { font-size: 11px; }
   .schools-filters { width: 100%; }
-  .schools-filters select { flex: 1; }
+  .schools-filters { gap: 7px; }
+  .schools-filters select { min-height: 34px; padding: 0 8px; flex: 1; font-size: 10px; }
+  .school-directory-page .schools-table-wrap { overflow-x: hidden; }
+  .school-directory-page .schools-table { width: 100%; table-layout: fixed; }
+  .school-directory-page .schools-table th { padding: 9px 7px; font-size: 8px; letter-spacing: .55px; }
+  .school-directory-page .schools-table td { padding: 10px 7px; font-size: 10px; overflow-wrap: anywhere; }
+  .school-directory-page .schools-table th:nth-child(4), .school-directory-page .schools-table td:nth-child(4),
+  .school-directory-page .schools-table th:nth-child(5), .school-directory-page .schools-table td:nth-child(5) { display: none; }
+  .school-directory-page .schools-table th:nth-child(1), .school-directory-page .schools-table td:nth-child(1) { width: 35%; }
+  .school-directory-page .schools-table th:nth-child(2), .school-directory-page .schools-table td:nth-child(2) { width: 11%; }
+  .school-directory-page .schools-table th:nth-child(3), .school-directory-page .schools-table td:nth-child(3) { width: 10%; }
+  .school-directory-page .schools-table th:nth-child(6), .school-directory-page .schools-table td:nth-child(6) { width: 17%; }
+  .school-directory-page .schools-table th:nth-child(7), .school-directory-page .schools-table td:nth-child(7) { width: 27%; }
+  .school-directory-page .school-name-cell { gap: 7px; }
+  .school-directory-page .school-row-icon { width: 27px; height: 27px; border-radius: 7px; }
+  .school-directory-page .school-name-cell strong { font-size: 10px; line-height: 1.3; }
+  .school-directory-page .school-name-cell small { font-size: 8px; }
+  .school-directory-page .status-pill { padding: 4px 6px; gap: 4px; font-size: 9px; }
+  .school-directory-page .row-actions { gap: 3px; }
+  .school-directory-page .icon-action-btn { width: 25px; height: 25px; border-radius: 6px; }
+  .school-directory-page .icon-action-btn svg { width: 14px; height: 14px; }
+  .schools-table-footer { padding: 10px 12px; font-size: 10px; }
+  .schools-pagination { justify-content: flex-end; }
+  .schools-pagination button { min-width: 27px; height: 27px; padding: 0 8px; font-size: 10px; }
   .schools-form-grid,
   .school-detail-grid { grid-template-columns: 1fr; }
+  .schools-modal { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); padding: 24px 18px 28px; border-radius: 13px; overscroll-behavior: contain; scroll-padding-block: 20px; }
+  .schools-modal-header { margin-bottom: 14px; }
+  .schools-modal-header h2 { font-size: 18px; }
+  .schools-form { gap: 14px; }
+  .schools-form-grid { gap: 10px; }
+  .form-field input, .form-field select { min-height: 36px; padding: 0 10px; font-size: 11px; }
+  .school-detail-grid { gap: 11px; padding: 13px; }
+}
+
+@media (max-width: 480px) {
+  .school-directory-page .schools-table th:nth-child(2), .school-directory-page .schools-table td:nth-child(2),
+  .school-directory-page .schools-table th:nth-child(3), .school-directory-page .schools-table td:nth-child(3) { display: none; }
+  .school-directory-page .schools-table th:nth-child(6), .school-directory-page .schools-table td:nth-child(6) { display: none; }
+  .school-directory-page .schools-table th:nth-child(1), .school-directory-page .schools-table td:nth-child(1) { width: 50%; }
+  .school-directory-page .schools-table th:nth-child(7), .school-directory-page .schools-table td:nth-child(7) { width: 50%; padding-right: 5px; padding-left: 5px; }
+  .school-directory-page .row-actions { gap: 2px; }
+  .school-directory-page .icon-action-btn { width: 22px; height: 22px; }
 }

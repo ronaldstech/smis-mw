@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Add, Calendar, CalendarTick, CloseCircle, Edit2, Refresh, SearchNormal1, Trash } from 'iconsax-reactjs'
+import { Add, Calendar, CalendarTick, CloseCircle, Edit2, Eye, Refresh, SearchNormal1, Trash } from 'iconsax-reactjs'
 import { useActivityAlert } from '../ui/activityAlertContext'
 import type { AuthenticatedUser } from '../../services/authService'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
@@ -17,7 +17,7 @@ import './AcademicsSection.css'
 
 type YearForm = Omit<AcademicYearInput, 'academic_year'>
 type StatusFilter = 'All' | AcademicYearStatus
-type ModalMode = 'create' | 'edit' | 'delete' | null
+type ModalMode = 'create' | 'edit' | 'view' | 'delete' | null
 
 const currentYear = new Date().getFullYear()
 const dateFormatter = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -130,6 +130,12 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
     setModal('edit')
   }
 
+  const viewYear = (year: AcademicYearRecord) => {
+    setEditing(year)
+    setError(null)
+    setModal('view')
+  }
+
   const openDeleteYear = (year: AcademicYearRecord) => {
     setEditing(year)
     setError(null)
@@ -207,7 +213,7 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
 
         <div className="schools-table-wrap">
           <table className="schools-table academics-table">
-            <thead><tr><th>Academic year</th>{!isSchoolAdmin && <th>School</th>}<th>Term</th><th>Dates</th><th>Status</th><th className="actions-col">Actions</th></tr></thead>
+            <thead><tr><th>Academic year</th>{!isSchoolAdmin && <th className="academic-school-col">School</th>}<th className="academic-term-col">Term</th><th className="academic-dates-col">Dates</th><th className="academic-status-col">Status</th><th className="actions-col">Actions</th></tr></thead>
             <tbody>
               {loading ? (
                 <tr><td className="schools-empty-cell" colSpan={columnCount}><div className="academics-loading"><span />Loading academic years...</div></td></tr>
@@ -231,11 +237,11 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
                       </div>
                     </div>
                   </td>
-                  {!isSchoolAdmin && <td><div className="academics-school-cell">{year.school_name}</div></td>}
-                  <td><span className="academics-term-pill">Term {year.term ?? 1}</span></td>
-                  <td><div className="academics-date-range"><CalendarTick size={15} color="currentColor" variant="Linear" /><span>{formatDate(year.start_date)} <em>to</em> {formatDate(year.end_date)}</span></div></td>
-                  <td><span className={`status-pill ${statusClass(year.status)}`}><span />{year.status}</span></td>
-                  <td className="actions-col"><div className="row-actions"><button aria-label={`Edit ${year.year_label}`} className="icon-action-btn" onClick={() => editYear(year)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete ${year.year_label}`} className="icon-action-btn is-danger" onClick={() => openDeleteYear(year)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
+                  {!isSchoolAdmin && <td className="academic-school-col"><div className="academics-school-cell">{year.school_name}</div></td>}
+                  <td className="academic-term-col"><span className="academics-term-pill">Term {year.term ?? 1}</span></td>
+                  <td className="academic-dates-col"><div className="academics-date-range"><CalendarTick size={15} color="currentColor" variant="Linear" /><span>{formatDate(year.start_date)} <em>to</em> {formatDate(year.end_date)}</span></div></td>
+                  <td className="academic-status-col"><span className={`status-pill ${statusClass(year.status)}`}><span />{year.status}</span></td>
+                  <td className="actions-col"><div className="row-actions"><button aria-label={`View ${year.year_label}`} className="icon-action-btn is-view" onClick={() => viewYear(year)} title="View details" type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit ${year.year_label}`} className="icon-action-btn is-edit" onClick={() => editYear(year)} title="Edit academic year" type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete ${year.year_label}`} className="icon-action-btn is-danger" onClick={() => openDeleteYear(year)} title="Delete academic year" type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
                 </tr>
               ))}
             </tbody>
@@ -257,6 +263,8 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
                 <h2 id="year-modal-title">
                   {modal === 'delete'
                     ? 'Delete academic year'
+                    : modal === 'view'
+                      ? 'Academic year details'
                     : editing
                       ? 'Edit academic year'
                       : 'Add academic year'}
@@ -277,6 +285,21 @@ export function AcademicsSection({ user }: { user: AuthenticatedUser }) {
                   <button className="schools-danger-btn" disabled={saving} onClick={() => void confirmDeleteYear()} type="button">
                     {saving ? 'Deleting...' : 'Delete academic year'}
                   </button>
+                </div>
+              </>
+            ) : modal === 'view' && editing ? (
+              <>
+                <dl className="school-detail-grid">
+                  <div><dt>Academic year</dt><dd>{editing.year_label}</dd></div>
+                  <div><dt>Term</dt><dd>Term {editing.term ?? 1}</dd></div>
+                  {!isSchoolAdmin && <div className="detail-wide"><dt>School</dt><dd>{editing.school_name}</dd></div>}
+                  <div><dt>Start date</dt><dd>{formatDate(editing.start_date)}</dd></div>
+                  <div><dt>End date</dt><dd>{formatDate(editing.end_date)}</dd></div>
+                  <div><dt>Status</dt><dd>{editing.status}</dd></div>
+                </dl>
+                <div className="schools-modal-actions">
+                  <button className="schools-secondary-btn" onClick={closeModal} type="button">Close</button>
+                  <button className="schools-primary-btn" onClick={() => editYear(editing)} type="button">Edit academic year</button>
                 </div>
               </>
             ) : (

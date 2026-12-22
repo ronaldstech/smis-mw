@@ -217,7 +217,7 @@ export function SchoolsSection({ canManageSchools = true, isSystemAdmin = true }
   const endItem = Math.min(safePage * PAGE_SIZE, filteredSchools.length)
 
   return (
-    <section className="schools-page" aria-label="Schools management">
+    <section className="schools-page school-directory-page" aria-label="Schools management">
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">{isSystemAdmin ? 'SCHOOL ADMINISTRATION' : 'YOUR SCHOOL'}</p>

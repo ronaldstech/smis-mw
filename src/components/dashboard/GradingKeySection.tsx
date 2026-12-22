@@ -213,7 +213,7 @@ export function GradingKeySection({
   const gradeOptions = gradesForLevel(form.level)
 
   return (
-    <section className="schools-page" aria-label="Grading key">
+    <section className="schools-page grading-key-page" aria-label="Grading key">
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">ACADEMICS</p>
@@ -259,7 +259,7 @@ export function GradingKeySection({
                   <td><span className="type-pill">{item.min_score} - {item.max_score}</span></td>
                   <td>{item.remark || '—'}</td>
                   <td>{item.school_name}</td>
-                  <td className="actions-col"><div className="row-actions"><button aria-label={`View grade ${item.grade}`} className="icon-action-btn" onClick={() => openView(item)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit grade ${item.grade}`} className="icon-action-btn" onClick={() => openEdit(item)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete grade ${item.grade}`} className="icon-action-btn is-danger" onClick={() => openDelete(item)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
+                  <td className="actions-col"><div className="row-actions"><button aria-label={`View grade ${item.grade}`} className="icon-action-btn is-view" onClick={() => openView(item)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit grade ${item.grade}`} className="icon-action-btn is-edit" onClick={() => openEdit(item)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Delete grade ${item.grade}`} className="icon-action-btn is-danger" onClick={() => openDelete(item)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button></div></td>
                 </tr>
               ))}
             </tbody>

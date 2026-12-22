@@ -155,7 +155,7 @@ export function SubjectsSection({ isSystemAdmin }: { isSystemAdmin: boolean }) {
   }
 
   return (
-    <section className="schools-page" aria-label="Subjects">
+    <section className="schools-page subjects-page" aria-label="Subjects">
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">ACADEMICS</p>
@@ -201,7 +201,7 @@ export function SubjectsSection({ isSystemAdmin }: { isSystemAdmin: boolean }) {
                   <td><span className="type-pill">{schoolModeLabel(subject.school_mode)}</span></td>
                   <td><span className="type-pill">{subject.department || '—'}</span></td>
                   <td><span className={`status-pill ${subject.status === 'Active' ? 'is-active' : 'is-inactive'}`}><span />{subject.status}</span></td>
-                  <td className="actions-col"><div className="row-actions"><button aria-label={`View ${subject.subject_name}`} className="icon-action-btn" onClick={() => openView(subject)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit ${subject.subject_name}`} className="icon-action-btn" onClick={() => openEdit(subject)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button>{isSystemAdmin && <button aria-label={`Delete ${subject.subject_name}`} className="icon-action-btn is-danger" onClick={() => openDelete(subject)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button>}</div></td>
+                  <td className="actions-col"><div className="row-actions"><button aria-label={`View ${subject.subject_name}`} className="icon-action-btn is-view" onClick={() => openView(subject)} type="button"><Eye size={16} color="currentColor" variant="Linear" /></button><button aria-label={`Edit ${subject.subject_name}`} className="icon-action-btn is-edit" onClick={() => openEdit(subject)} type="button"><Edit2 size={16} color="currentColor" variant="Linear" /></button>{isSystemAdmin && <button aria-label={`Delete ${subject.subject_name}`} className="icon-action-btn is-danger" onClick={() => openDelete(subject)} type="button"><Trash size={16} color="currentColor" variant="Linear" /></button>}</div></td>
                 </tr>
               ))}
             </tbody>

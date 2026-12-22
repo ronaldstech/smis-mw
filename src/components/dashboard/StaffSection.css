@@ -1,2 +1,39 @@
 .status-pill.is-leave { color: #567092; background: #edf3f8; }
 .status-pill.is-leave > span { background: #5b82b2; }
+.staff-workspace .icon-action-btn.is-view { border-color: #dce8f0; color: #47758f; background: #f2f8fc; }
+.staff-workspace .icon-action-btn.is-view:hover { border-color: #bdd2e0; color: #315d78; background: #e8f2f8; }
+.staff-workspace .icon-action-btn.is-edit { border-color: #dce9dc; color: #4c7953; background: #f2f8f1; }
+.staff-workspace .icon-action-btn.is-edit:hover { border-color: #c3d9c2; color: #315f3d; background: #e8f3e7; }
+.staff-workspace .icon-action-btn.is-danger { border-color: #f0deda; color: #a44b42; background: #fff6f4; }
+.staff-workspace .icon-action-btn.is-danger:hover { border-color: #e6c2bd; color: #8f372f; background: #ffefec; }
+
+@media (max-width: 640px) {
+  .staff-workspace .schools-table-wrap { overflow-x: hidden; }
+  .staff-workspace .schools-table { width: 100%; table-layout: fixed; }
+  .staff-workspace .schools-table th,
+  .staff-workspace .schools-table td { padding: 10px 7px; font-size: 10px; overflow-wrap: anywhere; }
+  .staff-workspace .schools-table th { font-size: 8px; letter-spacing: .5px; }
+  .staff-workspace .schools-table th:nth-child(3), .staff-workspace .schools-table td:nth-child(3),
+  .staff-workspace .schools-table th:nth-child(4), .staff-workspace .schools-table td:nth-child(4),
+  .staff-workspace .schools-table th:nth-child(5), .staff-workspace .schools-table td:nth-child(5) { display: none; }
+  .staff-workspace .schools-table th:nth-child(1), .staff-workspace .schools-table td:nth-child(1) { width: 40%; }
+  .staff-workspace .schools-table th:nth-child(2), .staff-workspace .schools-table td:nth-child(2) { width: 25%; }
+  .staff-workspace .schools-table th:nth-child(6), .staff-workspace .schools-table td:nth-child(6) { display: table-cell; width: 35%; white-space: nowrap; }
+  .staff-workspace .school-name-cell { gap: 7px; }
+  .staff-workspace .school-row-icon { width: 27px; height: 27px; border-radius: 7px; }
+  .staff-workspace .school-name-cell strong { font-size: 10px; line-height: 1.3; }
+  .staff-workspace .school-name-cell small { font-size: 8px; }
+  .staff-workspace .type-pill { padding: 4px 6px; font-size: 9px; }
+  .staff-workspace .status-pill { padding: 4px 6px; gap: 4px; font-size: 9px; }
+  .staff-workspace .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+  .staff-workspace .icon-action-btn { width: 25px; height: 25px; border-radius: 6px; }
+  .staff-workspace .icon-action-btn svg { width: 13px; height: 13px; }
+}
+
+@media (max-width: 480px) {
+  .staff-workspace .schools-table th:nth-child(1), .staff-workspace .schools-table td:nth-child(1) { width: 46%; }
+  .staff-workspace .schools-table th:nth-child(2), .staff-workspace .schools-table td:nth-child(2) { width: 20%; }
+  .staff-workspace .schools-table th:nth-child(6), .staff-workspace .schools-table td:nth-child(6) { display: table-cell; width: 34%; padding-right: 4px; padding-left: 4px; white-space: nowrap; }
+  .staff-workspace .row-actions { gap: 3px; }
+  .staff-workspace .icon-action-btn { width: 24px; height: 24px; }
+}

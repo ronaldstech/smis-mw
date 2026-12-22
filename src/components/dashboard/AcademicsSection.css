@@ -89,12 +89,35 @@
 
 @media (max-width: 560px) {
   .academics-stats { grid-template-columns: 1fr; }
+  .academics-table { min-width: 0; width: 100%; table-layout: fixed; }
+  .academics-table th, .academics-table td { padding: 9px 6px; font-size: 10px; overflow-wrap: anywhere; }
+  .academics-table th { font-size: 8px; }
+  .academics-table .academic-school-col,
+  .academics-table .academic-dates-col,
+  .academics-table .academic-status-col { display: none; }
+  .academics-table th:last-child, .academics-table td:last-child { display: table-cell; width: 36%; padding: 9px 6px; white-space: nowrap; }
+  .academics-table th:first-child, .academics-table td:first-child { width: 42%; padding: 9px 6px 9px 10px; }
+  .academics-table .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+  .academics-table .icon-action-btn { width: 26px; height: 26px; border-radius: 6px; }
+  .academics-year-icon { display: none; }
+  .academics-table .academic-term-col { width: 22%; padding: 9px 5px; }
+  .academics-year-cell, .academics-year-name { min-width: 0; }
+  .academics-year-name { display: block; }
+  .academics-year-name strong { display: block; overflow-wrap: anywhere; }
+  .academics-year-name small { display: none; }
+  .academics-current-badge { margin-top: 3px; }
+  .academics-page .icon-action-btn.is-edit { border-color: #dce9dc; color: #4c7953; background: #f2f8f1; }
+  .academics-page .icon-action-btn.is-edit:hover { border-color: #c3d9c2; color: #315f3d; background: #e8f3e7; }
+  .academics-page .icon-action-btn.is-danger { border-color: #f0deda; color: #a44b42; background: #fff6f4; }
+  .academics-page .icon-action-btn.is-danger:hover { border-color: #e6c2bd; color: #8f372f; background: #ffefec; }
+  .academics-page .icon-action-btn.is-view { border-color: #dce8f0; color: #47758f; background: #f2f8fc; }
+  .academics-page .icon-action-btn.is-view:hover { border-color: #bdd2e0; color: #315d78; background: #e8f2f8; }
   .academics-panel-head,
   .academics-toolbar,
   .academics-table-footer { padding-left: 15px; padding-right: 15px; }
   .academics-banner { margin-left: 15px; margin-right: 15px; }
-  .academics-table th:first-child, .academics-table td:first-child { padding-left: 15px; }
-  .academics-table th:last-child, .academics-table td:last-child { padding-right: 15px; }
+  .academics-table th:first-child, .academics-table td:first-child { padding-left: 10px; }
+  .academics-table th:last-child, .academics-table td:last-child { padding-right: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
