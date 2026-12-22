@@ -23,7 +23,7 @@ export function AccountPanel({ user, onClose, onUserUpdated, onSignOut, required
 
   async function savePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setNotice(null)
-    if (newPassword.length < 12) { setNotice({ text: 'Use at least 12 characters for your new password.', tone: 'error' }); return }
+    if (newPassword.length < 6) { setNotice({ text: 'Use at least 6 characters for your new password.', tone: 'error' }); return }
     if (newPassword !== confirmPassword) { setNotice({ text: 'The new passwords do not match.', tone: 'error' }); return }
     setBusy(true)
     try { await changeMyPassword({ current_password: currentPassword, new_password: newPassword }); setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); setNotice({ text: 'Password changed successfully.', tone: 'success' }) }
@@ -53,10 +53,10 @@ export function AccountPanel({ user, onClose, onUserUpdated, onSignOut, required
         <label><span>Role</span><input disabled value={user.role.replaceAll('_', ' ')} /></label>
         <button className="account-panel-submit" disabled={busy || !name.trim() || !email.trim() || !phone.trim()} type="submit">{busy ? 'Saving…' : requiredPhone ? 'Save phone number' : 'Save profile'}</button>
       </form> : <form className="account-panel-form" onSubmit={(event) => void savePassword(event)}>
-        <p className="account-panel-help">Change your password to protect your account. Use 12 or more characters and avoid reusing passwords.</p>
+        <p className="account-panel-help">Change your password to protect your account. Use 6 or more characters and avoid reusing passwords.</p>
         <label><span>Current password</span><input autoComplete="current-password" onChange={(event) => setCurrentPassword(event.target.value)} required type="password" value={currentPassword} /></label>
-        <label><span>New password</span><input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} required type="password" value={newPassword} /></label>
-        <label><span>Confirm new password</span><input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} required type="password" value={confirmPassword} /></label>
+        <label><span>New password</span><input autoComplete="new-password" minLength={6} onChange={(event) => setNewPassword(event.target.value)} required type="password" value={newPassword} /></label>
+        <label><span>Confirm new password</span><input autoComplete="new-password" minLength={6} onChange={(event) => setConfirmPassword(event.target.value)} required type="password" value={confirmPassword} /></label>
         <button className="account-panel-submit" disabled={busy || !currentPassword || !newPassword || !confirmPassword} type="submit">{busy ? 'Updating…' : 'Change password'}</button>
       </form>}
     </aside>
