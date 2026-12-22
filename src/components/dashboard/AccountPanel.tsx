@@ -3,7 +3,7 @@ import { User } from 'iconsax-reactjs'
 import { changeMyPassword, updateMyProfile, type AuthenticatedUser } from '../../services/authService'
 import './AccountPanel.css'
 
-export function AccountPanel({ user, onClose, onUserUpdated, requiredPhone = false }: { user: AuthenticatedUser; onClose: () => void; onUserUpdated: (user: AuthenticatedUser) => void; requiredPhone?: boolean }) {
+export function AccountPanel({ user, onClose, onUserUpdated, onSignOut, requiredPhone = false }: { user: AuthenticatedUser; onClose: () => void; onUserUpdated: (user: AuthenticatedUser) => void; onSignOut: () => Promise<void>; requiredPhone?: boolean }) {
   const [tab, setTab] = useState<'profile' | 'security'>('profile')
   const [name, setName] = useState(user.name)
   const [email, setEmail] = useState(user.email)
@@ -33,7 +33,7 @@ export function AccountPanel({ user, onClose, onUserUpdated, requiredPhone = fal
 
   return <div className="account-panel-backdrop" onClick={() => { if (!requiredPhone) onClose() }} role="presentation">
     <aside aria-labelledby="account-panel-title" aria-modal="true" className="account-panel" onClick={(event) => event.stopPropagation()} role="dialog">
-      <header className="account-panel-header"><div><p className="dashboard-eyebrow">{requiredPhone ? 'ACTION REQUIRED' : 'ACCOUNT SETTINGS'}</p><h2 id="account-panel-title">{requiredPhone ? 'Add your phone number' : 'Your account'}</h2></div>{!requiredPhone && <button aria-label="Close account settings" className="account-panel-close" onClick={onClose} type="button">×</button>}</header>
+      <header className="account-panel-header"><div><p className="dashboard-eyebrow">{requiredPhone ? 'ACTION REQUIRED' : 'ACCOUNT SETTINGS'}</p><h2 id="account-panel-title">{requiredPhone ? 'Add your phone number' : 'Your account'}</h2></div>{requiredPhone ? <button className="account-panel-logout" onClick={() => void onSignOut()} type="button">Sign out</button> : <button aria-label="Close account settings" className="account-panel-close" onClick={onClose} type="button">×</button>}</header>
       <div className="account-panel-identity">
         <span aria-hidden="true" className="account-panel-avatar"><User size={23} color="currentColor" variant="Linear" /></span>
         <div className="account-panel-identity-copy">

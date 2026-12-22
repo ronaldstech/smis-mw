@@ -337,7 +337,7 @@ export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
             </section>
           </div>
         )}
-        {accountPanelOpen && <AccountPanel requiredPhone={!user.phone?.trim()} onClose={() => setAccountPanelOpen(false)} onUserUpdated={onUserUpdated} user={user} />}
+      {accountPanelOpen && <AccountPanel onClose={() => setAccountPanelOpen(false)} onSignOut={onSignOut} onUserUpdated={onUserUpdated} requiredPhone={!user.phone?.trim()} user={user} />}
       </main>
     </ActivityAlertProvider>
   )
