@@ -98,6 +98,21 @@ function findActiveLabel(activeSection: SectionId): string {
   return 'Dashboard'
 }
 
+function isSectionId(value: string | null): value is SectionId {
+  return value !== null && navItems.some((item) => item.id === value || item.children?.some((child) => child.id === value))
+}
+
+function canOpenSection(user: AuthenticatedUser, section: SectionId): boolean {
+  if (section === 'activity-log') return isSystemAdministrator(user)
+  if (isWorkspaceAdmin(user)) return true
+  return section === 'dashboard' || section === 'marks-entry' || section === 'results'
+}
+
+function getInitialSection(user: AuthenticatedUser): SectionId {
+  const requested = new URLSearchParams(window.location.search).get('section')
+  return isSectionId(requested) && canOpenSection(user, requested) ? requested : 'dashboard'
+}
+
 interface DashboardProps {
   user: AuthenticatedUser
   onSignOut: () => Promise<void>
@@ -110,7 +125,7 @@ export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
     ? navItems.filter((item) => item.id !== 'activity-log' || isSystemAdministrator(user))
     : navItems.filter((item) => item.id === 'dashboard' || item.id === 'marks-entry' || item.id === 'results')
   const schoolMode = useSchoolMode()
-  const [activeSection, setActiveSection] = useState<SectionId>('dashboard')
+  const [activeSection, setActiveSection] = useState<SectionId>(() => getInitialSection(user))
   const [menuOpen, setMenuOpen] = useState(false)
   const [academicsOpen, setAcademicsOpen] = useState(true)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
@@ -142,8 +157,16 @@ export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
 
   const activeLabel = findActiveLabel(activeSection)
 
+  useEffect(() => {
+    document.title = `${activeLabel} | SMIS-MW`
+  }, [activeLabel])
+
   const openSection = (section: SectionId) => {
+    if (!canOpenSection(user, section)) return
     setActiveSection(section)
+    const url = new URL(window.location.href)
+    url.searchParams.set('section', section)
+    window.history.replaceState(null, '', url)
     setMenuOpen(false)
     if (academicsChildIds.has(section)) setAcademicsOpen(true)
   }
