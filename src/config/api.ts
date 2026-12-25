@@ -39,4 +39,8 @@ export const API_ENDPOINTS = {
   marks: `${API_BASE_URL}?action=marks`,
   marksSave: `${API_BASE_URL}?action=marks/save`,
   markDelete: `${API_BASE_URL}?action=marks/delete`,
+  assessments: `${API_BASE_URL}?action=assessments`,
+  assessmentCreate: `${API_BASE_URL}?action=assessments/create`,
+  assessmentUpdate: `${API_BASE_URL}?action=assessments/update`,
+  assessmentDelete: `${API_BASE_URL}?action=assessments/delete`,
 } as const

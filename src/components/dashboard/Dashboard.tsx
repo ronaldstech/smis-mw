@@ -35,6 +35,7 @@ import { ResultsSection } from './ResultsSection'
 import { AcademicsSection } from './AcademicsSection'
 import { ActivityLogSection } from './ActivityLogSection'
 import { AccountPanel } from './AccountPanel'
+import { SettingsSection } from './SettingsSection'
 import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import { listStudents, type StudentRecord } from '../../services/studentService'
 import { listStaff, type StaffRecord } from '../../services/staffService'
@@ -103,7 +104,7 @@ function isSectionId(value: string | null): value is SectionId {
 }
 
 function canOpenSection(user: AuthenticatedUser, section: SectionId): boolean {
-  if (section === 'activity-log') return isSystemAdministrator(user)
+  if (section === 'activity-log' || section === 'settings') return isSystemAdministrator(user)
   if (isWorkspaceAdmin(user)) return true
   return section === 'dashboard' || section === 'marks-entry' || section === 'results'
 }
@@ -122,7 +123,7 @@ interface DashboardProps {
 export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
   const isAdmin = isWorkspaceAdmin(user)
   const visibleNavItems = isAdmin
-    ? navItems.filter((item) => item.id !== 'activity-log' || isSystemAdministrator(user))
+    ? navItems.filter((item) => !['activity-log', 'settings'].includes(item.id) || isSystemAdministrator(user))
     : navItems.filter((item) => item.id === 'dashboard' || item.id === 'marks-entry' || item.id === 'results')
   const schoolMode = useSchoolMode()
   const [activeSection, setActiveSection] = useState<SectionId>(() => getInitialSection(user))
@@ -314,6 +315,8 @@ export function Dashboard({ user, onSignOut, onUserUpdated }: DashboardProps) {
               />
             ) : activeSection === 'activity-log' && isSystemAdministrator(user) ? (
               <ActivityLogSection />
+            ) : activeSection === 'settings' && isSystemAdministrator(user) ? (
+              <SettingsSection />
             ) : (
               <ModulePlaceholder title="Settings" description="Configure workspace preferences and system options." />
             )}

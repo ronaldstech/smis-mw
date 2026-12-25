@@ -2,6 +2,7 @@ import { API_ENDPOINTS } from '../config/api'
 import { withSchoolMode } from './schoolMode'
 import type { GradingLevel } from './gradingKeyService'
 import type { SubjectTeacherRecord } from './subjectTeacherService'
+import type { AssessmentRecord } from './assessmentService'
 
 export interface StudentMarkRow {
   student_id: number
@@ -14,6 +15,7 @@ export interface StudentMarkRow {
   grade: string
   remark: string
   updated_at?: string | null
+  assessment_scores?: { assessment_id: number; score: number | null }[]
 }
 
 export interface GradingRule {
@@ -29,11 +31,13 @@ export interface MarksRosterResponse {
   assignment: SubjectTeacherRecord
   students: StudentMarkRow[]
   grading_rules: GradingRule[]
+  assessments?: AssessmentRecord[]
 }
 
 export interface MarkEntryInput {
   student_id: number
   score: number | null
+  assessment_scores?: { assessment_id: number; score: number | null }[]
 }
 
 interface SaveMarksResponse {

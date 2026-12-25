@@ -12,6 +12,7 @@ import {
   type StudentMarkRow,
 } from '../../services/markService'
 import { schoolModeLabel } from '../../services/schoolMode'
+import { listAssessments, type AssessmentRecord } from '../../services/assessmentService'
 import './SchoolsSection.css'
 import './MarksEntrySection.css'
 
@@ -50,7 +51,9 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
   const [search, setSearch] = useState('')
   const [roster, setRoster] = useState<StudentMarkRow[]>([])
   const [rules, setRules] = useState<GradingRule[]>([])
+  const [assessmentTypes, setAssessmentTypes] = useState<AssessmentRecord[]>([])
   const [draftScores, setDraftScores] = useState<Record<number, string>>({})
+  const [draftAssessmentScores, setDraftAssessmentScores] = useState<Record<string, string>>({})
   const [loadingAssignments, setLoadingAssignments] = useState(true)
   const [loadedAssignmentId, setLoadedAssignmentId] = useState<number>(0)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -128,16 +131,25 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
   useEffect(() => {
     if (!activeAssignment) return
     let cancelled = false
+    setAssessmentTypes([])
     loadMarksForAssignment(activeAssignment.id)
       .then((data) => {
         if (cancelled) return
         setRoster(data.students)
         setRules(data.grading_rules)
+        void listAssessments(activeAssignment.school_id).then((rows) => {
+          if (!cancelled) setAssessmentTypes(rows.filter((row) => row.status === 'Active'))
+        }).catch(() => { if (!cancelled) setAssessmentTypes([]) })
         const initialDrafts: Record<number, string> = {}
         for (const student of data.students) {
           initialDrafts[student.student_id] = student.score === null ? '' : String(student.score)
         }
         setDraftScores(initialDrafts)
+        const initialAssessmentDrafts: Record<string, string> = {}
+        for (const student of data.students) for (const assessment of student.assessment_scores ?? []) {
+          initialAssessmentDrafts[`${student.student_id}:${assessment.assessment_id}`] = assessment.score === null ? '' : String(assessment.score)
+        }
+        setDraftAssessmentScores(initialAssessmentDrafts)
         setLoadError(null)
       })
       .catch((error: unknown) => {
@@ -174,11 +186,26 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
     for (const student of activeRoster) {
       const draft = (draftScores[student.student_id] ?? '').trim()
       const saved = student.score === null ? '' : String(student.score)
-      if (draft === saved) continue
+      const assessmentChanges: { assessment_id: number; score: number | null }[] = []
+      for (const assessment of assessmentTypes) {
+        const key = `${student.student_id}:${assessment.id}`
+        const assessmentDraft = (draftAssessmentScores[key] ?? '').trim()
+        const stored = student.assessment_scores?.find((item) => item.assessment_id === assessment.id)?.score ?? null
+        const assessmentSaved = stored === null ? '' : String(stored)
+        if (assessmentDraft === assessmentSaved) continue
+        if (assessmentDraft === '') { assessmentChanges.push({ assessment_id: assessment.id, score: null }); continue }
+        const numericScore = Number(assessmentDraft)
+        if (!Number.isFinite(numericScore) || numericScore < 0 || numericScore > assessment.max_score) { hasInvalid = true; continue }
+        assessmentChanges.push({ assessment_id: assessment.id, score: numericScore })
+      }
+      if (draft === saved) {
+        if (assessmentChanges.length) changes.push({ student_id: student.student_id, score: student.score, assessment_scores: assessmentChanges })
+        continue
+      }
 
       if (draft === '') {
         if (student.mark_id !== null) {
-          changes.push({ student_id: student.student_id, score: null })
+          changes.push({ student_id: student.student_id, score: null, ...(assessmentChanges.length ? { assessment_scores: assessmentChanges } : {}) })
         }
         continue
       }
@@ -188,11 +215,11 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
         hasInvalid = true
         continue
       }
-      changes.push({ student_id: student.student_id, score: numeric })
+      changes.push({ student_id: student.student_id, score: numeric, ...(assessmentChanges.length ? { assessment_scores: assessmentChanges } : {}) })
     }
 
     return { changes, hasInvalid }
-  }, [activeRoster, draftScores])
+  }, [activeRoster, assessmentTypes, draftAssessmentScores, draftScores])
 
   const stats = useMemo(() => {
     const entered = activeRoster.filter((student) => student.score !== null)
@@ -222,6 +249,9 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
       resetDrafts[student.student_id] = student.score === null ? '' : String(student.score)
     }
     setDraftScores(resetDrafts)
+    const resetAssessmentDrafts: Record<string, string> = {}
+    for (const student of activeRoster) for (const assessment of student.assessment_scores ?? []) resetAssessmentDrafts[`${student.student_id}:${assessment.assessment_id}`] = assessment.score === null ? '' : String(assessment.score)
+    setDraftAssessmentScores(resetAssessmentDrafts)
   }
 
   const handleSaveAll = async () => {
@@ -238,6 +268,9 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
         nextDrafts[student.student_id] = student.score === null ? '' : String(student.score)
       }
       setDraftScores(nextDrafts)
+      const nextAssessmentDrafts: Record<string, string> = {}
+      for (const student of updatedRoster) for (const assessment of student.assessment_scores ?? []) nextAssessmentDrafts[`${student.student_id}:${assessment.assessment_id}`] = assessment.score === null ? '' : String(assessment.score)
+      setDraftAssessmentScores(nextAssessmentDrafts)
       showActivityAlert({
         title: 'Marks saved',
         message: `${activeAssignment.subject_name} (${activeAssignment.class_level}): ${result.message ?? 'Marks updated.'}`,
@@ -463,7 +496,9 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
               <tr>
                 <th>Student</th>
                 <th>Class</th>
-                <th>Score</th>
+                <th>End of term / 100</th>
+                {assessmentTypes.map((assessment) => <th key={assessment.id}>{assessment.name} / {assessment.max_score}</th>)}
+                <th>Weighted total / 100</th>
                 <th>Grade</th>
                 <th>Remark</th>
                 <th>Status</th>
@@ -473,17 +508,17 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
             <tbody>
               {loadingAssignments || loadingRoster ? (
                 <tr>
-                  <td className="schools-empty-cell" colSpan={7}>Loading student roster...</td>
+                  <td className="schools-empty-cell" colSpan={8 + assessmentTypes.length}>Loading student roster...</td>
                 </tr>
               ) : !activeAssignment ? (
                 <tr>
-                  <td className="schools-empty-cell" colSpan={7}>
+                  <td className="schools-empty-cell" colSpan={8 + assessmentTypes.length}>
                     Select an assigned subject above to begin entering marks.
                   </td>
                 </tr>
               ) : visibleStudents.length === 0 ? (
                 <tr>
-                  <td className="schools-empty-cell" colSpan={7}>
+                  <td className="schools-empty-cell" colSpan={8 + assessmentTypes.length}>
                     {activeRoster.length === 0
                       ? `No active students enrolled in ${activeAssignment.class_level} for ${activeAssignment.school_name}.`
                       : 'No students match your search.'}
@@ -496,6 +531,22 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                   const isDirty = draft.trim() !== saved
                   const preview = resolvePreviewGrade(draft, activeRules)
                   const effectiveGrade = preview.grade || student.grade
+                  const assessmentWeight = assessmentTypes.reduce((total, assessment) => total + assessment.weight, 0)
+                  const endTermWeight = Math.max(0, 100 - assessmentWeight)
+                  const endTermValue = Number(draft)
+                  const endTermContribution = draft.trim() === '' || !Number.isFinite(endTermValue) || endTermValue < 0 || endTermValue > 100 ? 0 : (endTermValue / 100) * endTermWeight
+                  const assessmentContribution = assessmentTypes.reduce((total, assessment) => {
+                    const key = `${student.student_id}:${assessment.id}`
+                    const rawScore = draftAssessmentScores[key]
+                    const savedScore = student.assessment_scores?.find((item) => item.assessment_id === assessment.id)?.score
+                    const value = rawScore === undefined ? savedScore : rawScore.trim() === '' ? null : Number(rawScore)
+                    return total + (value == null || !Number.isFinite(Number(value)) ? 0 : (Number(value) / assessment.max_score) * assessment.weight)
+                  }, 0)
+                  const hasWeightedInput = draft.trim() !== '' || assessmentTypes.some((assessment) => {
+                    const rawScore = draftAssessmentScores[`${student.student_id}:${assessment.id}`]
+                    const saved = student.assessment_scores?.some((item) => item.assessment_id === assessment.id && item.score !== null) ?? false
+                    return rawScore === undefined ? saved : rawScore.trim() !== ''
+                  })
 
                   return (
                     <tr key={student.student_id}>
@@ -533,6 +584,15 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                           <span className="marks-score-max">/ 100</span>
                         </div>
                       </td>
+                      {assessmentTypes.map((assessment) => {
+                        const key = `${student.student_id}:${assessment.id}`
+                        const draft = draftAssessmentScores[key] ?? ''
+                        const original = student.assessment_scores?.find((item) => item.assessment_id === assessment.id)?.score
+                        const saved = original == null ? '' : String(original)
+                        const valid = draft.trim() === '' || (Number.isFinite(Number(draft)) && Number(draft) >= 0 && Number(draft) <= assessment.max_score)
+                        return <td key={assessment.id}><div className="marks-score-wrap"><input aria-label={`${assessment.name} score for ${student.full_name}`} className={`marks-score-input${!valid ? ' is-invalid' : draft.trim() !== saved ? ' is-dirty' : ''}`} max={assessment.max_score} min={0} onChange={(event) => setDraftAssessmentScores((current) => ({ ...current, [key]: event.target.value }))} placeholder="—" step="0.01" type="number" value={draft} /><span className="marks-score-max">/ {assessment.max_score}</span></div></td>
+                      })}
+                      <td><strong>{hasWeightedInput ? Math.round(endTermContribution + assessmentContribution) : '—'}</strong></td>
                       <td>
                         <span className={`grade-pill ${getGradeClass(effectiveGrade)}`}>
                           {effectiveGrade || '—'}
