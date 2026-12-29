@@ -284,7 +284,7 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
   const columnCount = isSchoolAdmin ? 4 : 5
 
   return (
-    <section className="schools-page" aria-label="Subject teachers">
+    <section className="schools-page subject-teachers-page" aria-label="Subject teachers">
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">ACADEMICS</p>
