@@ -104,15 +104,15 @@
   .subject-teachers-page .schools-table th,
   .subject-teachers-page .schools-table td { padding: 9px 6px; font-size: 10px; overflow-wrap: anywhere; }
   .subject-teachers-page .schools-table th { font-size: 8px; }
-  .subject-teachers-page .schools-table th:nth-child(3),
-  .subject-teachers-page .schools-table td:nth-child(3) { display: none; }
   .subject-teachers-page .schools-table th:nth-child(4):not(.actions-col),
   .subject-teachers-page .schools-table td:nth-child(4):not(.actions-col) { display: none; }
   .subject-teachers-page .schools-table th:nth-child(1),
-  .subject-teachers-page .schools-table td:nth-child(1) { width: 35%; }
+  .subject-teachers-page .schools-table td:nth-child(1) { width: 25%; }
   .subject-teachers-page .schools-table th:nth-child(2),
-  .subject-teachers-page .schools-table td:nth-child(2) { width: 34%; }
-  .subject-teachers-page .schools-table .actions-col { width: 31%; white-space: nowrap; }
+  .subject-teachers-page .schools-table td:nth-child(2) { width: 30%; }
+  .subject-teachers-page .schools-table th:nth-child(3),
+  .subject-teachers-page .schools-table td:nth-child(3) { width: 20%; }
+  .subject-teachers-page .schools-table .actions-col { width: 25%; white-space: nowrap; }
   .subject-teachers-page .row-actions { gap: 3px; white-space: nowrap; }
   .subject-teachers-page .icon-action-btn { width: 24px; height: 24px; border-radius: 6px; }
   .subject-teachers-page .icon-action-btn svg { width: 13px; height: 13px; }
