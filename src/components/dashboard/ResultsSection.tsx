@@ -3,7 +3,6 @@ import { Refresh, SearchNormal1 } from 'iconsax-reactjs'
 import { listSubjectTeachers, type SubjectTeacherRecord } from '../../services/subjectTeacherService'
 import { loadMarksForAssignment, type StudentMarkRow } from '../../services/markService'
 import type { AssessmentRecord } from '../../services/assessmentService'
-import { schoolModeLabel } from '../../services/schoolMode'
 import './SchoolsSection.css'
 import './ResultsSection.css'
 
@@ -167,7 +166,7 @@ export function ResultsSection() {
 
         <div className="schools-table-wrap">
           <table className="schools-table results-table">
-            <thead><tr><th>Staff</th><th>Subject / class</th><th>Completion</th><th>Learners</th><th>Marks entered</th><th>Average score</th><th>Latest entry</th></tr></thead>
+            <thead><tr><th>Staff</th><th>Completion</th><th>Subject / class</th><th>Learners</th><th>Marks entered</th><th>Average score</th><th>Latest entry</th></tr></thead>
             <tbody>
               {isLoading ? (
                 <tr><td className="schools-empty-cell" colSpan={7}>Loading mark entry progress...</td></tr>
@@ -185,8 +184,8 @@ export function ResultsSection() {
                 return (
                   <tr key={assignment.id}>
                     <td><div className="results-staff"><strong>{assignment.staff_name}</strong><small>{assignment.staff_number}</small></div></td>
-                    <td><div className="results-staff"><strong>{assignment.subject_name} · {assignment.class_level}</strong><small>{assignment.school_name} · {schoolModeLabel(assignment.school_mode)} · {assignment.year_label}</small></div></td>
                     <td><div className="results-progress"><span><i style={{ width: `${percentage}%` }} /></span><strong>{percentage}%</strong></div></td>
+                    <td><div className="results-subject"><strong>{assignment.subject_name}</strong><small>{assignment.class_level}</small></div></td>
                     <td>{error ? '—' : students.length}</td>
                     <td className={error ? 'results-error-cell' : undefined} title={error ?? undefined}>
                       {error ? `Load failed: ${error}` : `${entered} / ${students.length}`}
