@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from '../config/api'
-import { withSchoolMode } from './schoolMode'
+import { withSchoolMode, type SchoolMode } from './schoolMode'
 import type { GradingLevel } from './gradingKeyService'
 import type { SubjectTeacherRecord } from './subjectTeacherService'
 import type { AssessmentRecord } from './assessmentService'
@@ -52,13 +52,15 @@ async function readResponse<T>(response: Response, fallback: string): Promise<T>
   return (result ?? {}) as T
 }
 
-export async function loadMarksForAssignment(subjectTeacherId: number): Promise<MarksRosterResponse> {
-  const url = `${withSchoolMode(API_ENDPOINTS.marks)}&subject_teacher_id=${encodeURIComponent(String(subjectTeacherId))}`
+export async function loadMarksForAssignment(subjectTeacherId: number, mode?: SchoolMode): Promise<MarksRosterResponse> {
+  const url = `${withSchoolMode(API_ENDPOINTS.marks, mode)}&subject_teacher_id=${encodeURIComponent(String(subjectTeacherId))}`
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },
     credentials: 'include',
   })
-  return readResponse<MarksRosterResponse>(response, 'Unable to load marks for this assignment.')
+  const result = await readResponse<MarksRosterResponse>(response, 'Unable to load marks for this assignment.')
+  if (!Array.isArray(result.students)) throw new Error('The marks response did not include a student roster.')
+  return result
 }
 
 export async function saveMarksBatch(

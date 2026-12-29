@@ -14,6 +14,7 @@
 .results-progress { display: flex; min-width: 110px; align-items: center; gap: 8px; }
 .results-progress > span { width: 68px; height: 6px; overflow: hidden; border-radius: 999px; background: #e9eee8; }
 .results-progress i { display: block; height: 100%; border-radius: inherit; background: #4d8965; }
+.results-error-cell { color: #a7382e !important; font-size: 10px !important; }
 .results-progress strong { color: #34483a; font-size: 11px; }
 .results-load-note { margin: 0; padding: 0 18px 16px; color: #8c5a23; font-size: 11px; }
 @media (max-width: 850px) { .results-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

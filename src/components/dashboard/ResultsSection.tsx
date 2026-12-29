@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Refresh, SearchNormal1 } from 'iconsax-reactjs'
 import { listSubjectTeachers, type SubjectTeacherRecord } from '../../services/subjectTeacherService'
 import { loadMarksForAssignment, type StudentMarkRow } from '../../services/markService'
+import type { AssessmentRecord } from '../../services/assessmentService'
 import { schoolModeLabel } from '../../services/schoolMode'
 import './SchoolsSection.css'
 import './ResultsSection.css'
@@ -9,23 +10,64 @@ import './ResultsSection.css'
 interface AssignmentProgress {
   assignment: SubjectTeacherRecord
   students: StudentMarkRow[]
+  assessments: AssessmentRecord[]
   error: string | null
 }
 
-interface StaffProgress {
-  staffId: number
-  staffName: string
-  staffNumber: string
-  assignments: AssignmentProgress[]
-  assigned: number
-  entered: number
-  scoreTotal: number
-  scored: number
-  lastEntry: string | null
+function countEntered(students: StudentMarkRow[], assessments: AssessmentRecord[] = []): number {
+  return students.filter((student) =>
+    student.mark_id !== null || assessments.some((assessment) =>
+      student.assessment_scores?.some((score) => score.assessment_id === assessment.id && score.score !== null),
+    ),
+  ).length
 }
 
-function countEntered(students: StudentMarkRow[]): number {
-  return students.filter((student) => student.mark_id !== null).length
+function weightedStudentScore(student: StudentMarkRow, assessments: AssessmentRecord[]): number | null {
+  const hasAssessmentScore = assessments.some((assessment) =>
+    student.assessment_scores?.some((score) => score.assessment_id === assessment.id && score.score !== null),
+  )
+  if (student.score === null && !hasAssessmentScore) return null
+
+  const assessmentWeight = assessments.reduce((total, assessment) => total + assessment.weight, 0)
+  const endTermWeight = Math.max(0, 100 - assessmentWeight)
+  const endTermTotal = student.score === null ? 0 : (student.score / 100) * endTermWeight
+  return assessments.reduce((total, assessment) => {
+    const score = student.assessment_scores?.find((entry) => entry.assessment_id === assessment.id)?.score
+    return total + (score === undefined || score === null || assessment.max_score <= 0
+      ? 0
+      : (score / assessment.max_score) * assessment.weight)
+  }, endTermTotal)
+}
+
+async function loadAssignmentProgress(assignments: SubjectTeacherRecord[]): Promise<AssignmentProgress[]> {
+  const progress = new Array<AssignmentProgress>(assignments.length)
+  let nextIndex = 0
+  const loadNext = async () => {
+    while (true) {
+      const index = nextIndex++
+      if (index >= assignments.length) return
+      const assignment = assignments[index]
+      try {
+        const result = await loadMarksForAssignment(assignment.id, assignment.school_mode)
+        progress[index] = {
+          assignment,
+          students: result.students,
+          assessments: Array.isArray(result.assessments) ? result.assessments : [],
+          error: null,
+        }
+      } catch (error) {
+        progress[index] = {
+          assignment,
+          students: [],
+          assessments: [],
+          error: error instanceof Error ? error.message : 'Unable to load marks.',
+        }
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(4, assignments.length) }, () => loadNext()))
+  return progress
 }
 
 function latestEntry(students: StudentMarkRow[]): string | null {
@@ -51,18 +93,7 @@ export function ResultsSection() {
     setLoadError(null)
     try {
       const assignments = await listSubjectTeachers()
-      const assignmentProgress = await Promise.all(assignments.map(async (assignment): Promise<AssignmentProgress> => {
-        try {
-          const result = await loadMarksForAssignment(assignment.id)
-          return { assignment, students: result.students, error: null }
-        } catch (error) {
-          return {
-            assignment,
-            students: [],
-            error: error instanceof Error ? error.message : 'Unable to load marks.',
-          }
-        }
-      }))
+      const assignmentProgress = await loadAssignmentProgress(assignments)
       setProgress(assignmentProgress)
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Unable to load results analysis.')
@@ -75,54 +106,31 @@ export function ResultsSection() {
     void loadResults()
   }, [])
 
-  const staffRows = useMemo<StaffProgress[]>(() => {
-    const byStaff = new Map<number, StaffProgress>()
-    for (const item of progress) {
-      const { assignment, students } = item
-      const staff = byStaff.get(assignment.staff_id) ?? {
-        staffId: assignment.staff_id,
-        staffName: assignment.staff_name,
-        staffNumber: assignment.staff_number,
-        assignments: [],
-        assigned: 0,
-        entered: 0,
-        scoreTotal: 0,
-        scored: 0,
-        lastEntry: null,
-      }
-      const entered = countEntered(students)
-      const scoreRows = students.filter((student) => student.mark_id !== null && student.score !== null)
-      const last = latestEntry(students)
-      staff.assignments.push(item)
-      staff.assigned += students.length
-      staff.entered += entered
-      staff.scoreTotal += scoreRows.reduce((total, student) => total + Number(student.score), 0)
-      staff.scored += scoreRows.length
-      if (last && (!staff.lastEntry || last > staff.lastEntry)) staff.lastEntry = last
-      byStaff.set(assignment.staff_id, staff)
-    }
+  const assignmentRows = useMemo<AssignmentProgress[]>(() => {
     const query = search.trim().toLowerCase()
-    return [...byStaff.values()]
-      .filter((staff) => {
+    return progress
+      .filter(({ assignment, students, assessments, error }) => {
         const matchesSearch = query === '' ||
-          staff.staffName.toLowerCase().includes(query) ||
-          staff.staffNumber.toLowerCase().includes(query) ||
-          staff.assignments.some(({ assignment }) =>
-            `${assignment.subject_name} ${assignment.class_level} ${assignment.school_name}`.toLowerCase().includes(query),
-          )
-        const percent = staff.assigned > 0 ? (staff.entered / staff.assigned) * 100 : 0
-        const matchesCompletion = completionFilter === 'All' ||
+          `${assignment.staff_name} ${assignment.staff_number} ${assignment.subject_name} ${assignment.subject_code} ${assignment.class_level} ${assignment.school_name} ${assignment.year_label}`.toLowerCase().includes(query)
+        const entered = countEntered(students, assessments)
+        const percent = students.length > 0 ? (entered / students.length) * 100 : 0
+        const matchesCompletion = completionFilter === 'All' || (!error && (
           (completionFilter === 'Complete' && percent === 100) ||
-          (completionFilter === 'Not started' && staff.entered === 0) ||
-          (completionFilter === 'In progress' && staff.entered > 0 && percent < 100)
+          (completionFilter === 'Not started' && entered === 0) ||
+          (completionFilter === 'In progress' && entered > 0 && percent < 100)
+        ))
         return matchesSearch && matchesCompletion
       })
-      .sort((a, b) => a.staffName.localeCompare(b.staffName))
+      .sort((a, b) =>
+        a.assignment.staff_name.localeCompare(b.assignment.staff_name) ||
+        a.assignment.subject_name.localeCompare(b.assignment.subject_name) ||
+        a.assignment.class_level.localeCompare(b.assignment.class_level),
+      )
   }, [progress, search, completionFilter])
 
   const totals = useMemo(() => {
     const assigned = progress.reduce((total, item) => total + item.students.length, 0)
-    const entered = progress.reduce((total, item) => total + countEntered(item.students), 0)
+    const entered = progress.reduce((total, item) => total + countEntered(item.students, item.assessments), 0)
     const activeStaff = new Set(progress.filter((item) => item.assignment.status === 'Active').map((item) => item.assignment.staff_id)).size
     const errors = progress.filter((item) => item.error).length
     return { assigned, entered, activeStaff, errors }
@@ -145,7 +153,7 @@ export function ResultsSection() {
       <div className="schools-stats results-stats" aria-label="Mark entry summary">
         <article className="schools-stat-card"><span className="stat-label">ASSIGNED STAFF</span><strong className="stat-value">{totals.activeStaff}</strong><small className="stat-meta">With active assignments</small></article>
         <article className="schools-stat-card"><span className="stat-label">LEARNER MARKS ENTERED</span><strong className="stat-value">{totals.entered}</strong><small className="stat-meta">Of {totals.assigned} assigned learners</small></article>
-        <article className="schools-stat-card"><span className="stat-label">OVERALL COMPLETION</span><strong className="stat-value">{completionPercent}%</strong><small className="stat-meta">Across the current school mode</small></article>
+        <article className="schools-stat-card"><span className="stat-label">OVERALL COMPLETION</span><strong className="stat-value">{completionPercent}%</strong><small className="stat-meta">{totals.errors ? `Partial: ${totals.errors} assignment lists failed to load` : `Of ${totals.assigned} assigned learners`}</small></article>
         <article className="schools-stat-card"><span className="stat-label">ASSIGNMENTS</span><strong className="stat-value">{progress.length}</strong><small className="stat-meta">{totals.errors ? `${totals.errors} failed to load` : 'All assignment mark lists loaded'}</small></article>
       </div>
 
@@ -159,25 +167,32 @@ export function ResultsSection() {
 
         <div className="schools-table-wrap">
           <table className="schools-table results-table">
-            <thead><tr><th>Staff</th><th>Completion</th><th>Assignments</th><th>Learners</th><th>Marks entered</th><th>Average score</th><th>Latest entry</th></tr></thead>
+            <thead><tr><th>Staff</th><th>Subject / class</th><th>Completion</th><th>Learners</th><th>Marks entered</th><th>Average score</th><th>Latest entry</th></tr></thead>
             <tbody>
-              {isLoading ? <tr><td className="schools-empty-cell" colSpan={7}>Loading mark entry progress...</td></tr> : staffRows.length === 0 ? <tr><td className="schools-empty-cell" colSpan={7}>{progress.length === 0 ? 'No subject teacher assignments found for this school mode.' : 'No assigned staff match your search or completion filter.'}</td></tr> : staffRows.map((staff) => {
-                const percentage = staff.assigned > 0 ? Math.round((staff.entered / staff.assigned) * 100) : 0
-                const average = staff.scored > 0 ? (staff.scoreTotal / staff.scored).toFixed(1) : '—'
+              {isLoading ? (
+                <tr><td className="schools-empty-cell" colSpan={7}>Loading mark entry progress...</td></tr>
+              ) : assignmentRows.length === 0 ? (
+                <tr><td className="schools-empty-cell" colSpan={7}>{progress.length === 0 ? 'No subject teacher assignments found for this school mode.' : 'No assignments match your search or completion filter.'}</td></tr>
+              ) : assignmentRows.map(({ assignment, students, assessments, error }) => {
+                const entered = countEntered(students, assessments)
+                const percentage = students.length > 0 ? Math.round((entered / students.length) * 100) : 0
+                const scored = students
+                  .map((student) => weightedStudentScore(student, assessments))
+                  .filter((score): score is number => score !== null)
+                const average = scored.length > 0
+                  ? (scored.reduce((total, score) => total + score, 0) / scored.length).toFixed(1)
+                  : '—'
                 return (
-                  <tr key={staff.staffId}>
-                    <td><div className="results-staff"><strong>{staff.staffName}</strong><small>{staff.staffNumber}</small></div></td>
+                  <tr key={assignment.id}>
+                    <td><div className="results-staff"><strong>{assignment.staff_name}</strong><small>{assignment.staff_number}</small></div></td>
+                    <td><div className="results-staff"><strong>{assignment.subject_name} · {assignment.class_level}</strong><small>{assignment.school_name} · {schoolModeLabel(assignment.school_mode)} · {assignment.year_label}</small></div></td>
                     <td><div className="results-progress"><span><i style={{ width: `${percentage}%` }} /></span><strong>{percentage}%</strong></div></td>
-                    <td><details className="results-assignment-details"><summary>{staff.assignments.length} assignment{staff.assignments.length === 1 ? '' : 's'}</summary><div className="results-assignment-list">{staff.assignments.map(({ assignment, students, error }) => {
-                      const entered = countEntered(students)
-                      const scored = students.filter((student) => student.mark_id !== null && student.score !== null)
-                      const avg = scored.length ? (scored.reduce((sum, student) => sum + Number(student.score), 0) / scored.length).toFixed(1) : '—'
-                      return <div className="results-assignment-item" key={assignment.id}><strong>{assignment.subject_name} · {assignment.class_level}</strong><span>{assignment.school_name} · {schoolModeLabel(assignment.school_mode)} · {assignment.year_label}</span><span>{error ? error : `${entered} / ${students.length} marks · average ${avg}`}</span></div>
-                    })}</div></details></td>
-                    <td>{staff.assigned}</td>
-                    <td>{staff.entered} / {staff.assigned}</td>
-                    <td>{average}{staff.scored > 0 ? '%' : ''}</td>
-                    <td>{displayDate(staff.lastEntry)}</td>
+                    <td>{error ? '—' : students.length}</td>
+                    <td className={error ? 'results-error-cell' : undefined} title={error ?? undefined}>
+                      {error ? `Load failed: ${error}` : `${entered} / ${students.length}`}
+                    </td>
+                    <td>{average}{scored.length > 0 ? '%' : ''}</td>
+                    <td>{error ? '—' : displayDate(latestEntry(students))}</td>
                   </tr>
                 )
               })}
