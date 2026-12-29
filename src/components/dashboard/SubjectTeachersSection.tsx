@@ -284,7 +284,10 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
   const columnCount = isSchoolAdmin ? 4 : 5
 
   return (
-    <section className="schools-page subject-teachers-page" aria-label="Subject teachers">
+    <section
+      className={`schools-page subject-teachers-page${isSchoolAdmin ? ' subject-teachers-admin' : ''}`}
+      aria-label="Subject teachers"
+    >
       <div className="schools-heading">
         <div>
           <p className="dashboard-eyebrow">ACADEMICS</p>
@@ -415,7 +418,12 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
                         <small>{item.subject_code || '—'}</small>
                       </div>
                     </td>
-                    <td><span className="type-pill">{item.class_level}</span></td>
+                    <td>
+                      <span className="type-pill class-level-full">{item.class_level}</span>
+                      <span className="class-level-mobile" aria-label={item.class_level}>
+                        {item.class_level.slice(-1)}
+                      </span>
+                    </td>
                     {!isSchoolAdmin && <td>{item.school_name || '—'}</td>}
                     <td className="actions-col">
                       <div className="row-actions">

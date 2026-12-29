@@ -46,6 +46,7 @@
 .school-name-cell small, .school-contact-cell small { display: block; margin-top: 2px; color: #8a958c; font-size: 10px; }
 
 .type-pill { display: inline-block; padding: 4px 9px; border-radius: 999px; color: #445a4c; background: #f2f5f1; font-size: 11px; font-weight: 600; }
+.class-level-mobile { display: none; }
 .status-pill { display: inline-flex; padding: 4px 9px; align-items: center; gap: 6px; border-radius: 999px; font-size: 11px; font-weight: 600; }
 .status-pill > span { width: 6px; height: 6px; border-radius: 50%; }
 .status-pill.is-active { color: #2b633c; background: #eaf4ec; }
@@ -104,16 +105,22 @@
   .subject-teachers-page .schools-table th,
   .subject-teachers-page .schools-table td { padding: 9px 6px; font-size: 10px; overflow-wrap: anywhere; }
   .subject-teachers-page .schools-table th { font-size: 8px; }
+  .subject-teachers-page .school-row-icon { display: none; }
+  .subject-teachers-page .school-name-cell { gap: 0; }
+  .subject-teachers-admin .schools-table th:nth-child(-n+4),
+  .subject-teachers-admin .schools-table td:nth-child(-n+4) { display: table-cell !important; }
   .subject-teachers-page .schools-table th:nth-child(4):not(.actions-col),
   .subject-teachers-page .schools-table td:nth-child(4):not(.actions-col) { display: none; }
   .subject-teachers-page .schools-table th:nth-child(1),
-  .subject-teachers-page .schools-table td:nth-child(1) { width: 25%; }
+  .subject-teachers-page .schools-table td:nth-child(1) { width: 22%; }
   .subject-teachers-page .schools-table th:nth-child(2),
   .subject-teachers-page .schools-table td:nth-child(2) { width: 30%; }
   .subject-teachers-page .schools-table th:nth-child(3),
-  .subject-teachers-page .schools-table td:nth-child(3) { width: 20%; }
-  .subject-teachers-page .schools-table .actions-col { width: 25%; white-space: nowrap; }
-  .subject-teachers-page .row-actions { gap: 3px; white-space: nowrap; }
+  .subject-teachers-page .schools-table td:nth-child(3) { width: 10%; }
+  .subject-teachers-page .class-level-full { display: none; }
+  .subject-teachers-page .class-level-mobile { display: inline; }
+  .subject-teachers-page .schools-table .actions-col { width: 38%; white-space: nowrap; }
+  .subject-teachers-page .row-actions { gap: 2px; white-space: nowrap; }
   .subject-teachers-page .icon-action-btn { width: 24px; height: 24px; border-radius: 6px; }
   .subject-teachers-page .icon-action-btn svg { width: 13px; height: 13px; }
   .subjects-page .schools-table-wrap, .grading-key-page .schools-table-wrap { overflow-x: hidden; }
