@@ -132,8 +132,7 @@
   .subjects-page .schools-table th:nth-child(3), .subjects-page .schools-table td:nth-child(3),
   .subjects-page .schools-table th:nth-child(4), .subjects-page .schools-table td:nth-child(4) { display: none; }
   .subjects-page .schools-table th:nth-child(1), .subjects-page .schools-table td:nth-child(1) { width: 52%; }
-  .subjects-page .schools-table th:nth-child(5), .subjects-page .schools-table td:nth-child(5) { width: 17%; }
-  .subjects-page .schools-table th:nth-child(6), .subjects-page .schools-table td:nth-child(6) { display: table-cell; width: 31%; white-space: nowrap; }
+  .subjects-page .schools-table th.actions-col, .subjects-page .schools-table td.actions-col { display: table-cell !important; width: 48%; white-space: nowrap; }
   .subjects-page .row-actions, .grading-key-page .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; white-space: nowrap; }
   .subjects-page .icon-action-btn, .grading-key-page .icon-action-btn { width: 24px; height: 24px; border-radius: 6px; }
   .subjects-page .icon-action-btn svg, .grading-key-page .icon-action-btn svg { width: 13px; height: 13px; }

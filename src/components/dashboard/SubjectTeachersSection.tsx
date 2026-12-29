@@ -6,6 +6,7 @@ import { listSchools, type SchoolRecord } from '../../services/schoolService'
 import { listAcademicYears, type AcademicYearRecord } from '../../services/academicYearService'
 import { listSubjects, type SubjectRecord } from '../../services/subjectService'
 import { listStaff, type StaffRecord } from '../../services/staffService'
+import { getSchoolMode } from '../../services/schoolMode'
 import {
   createSubjectTeacher,
   deleteSubjectTeacher,
@@ -58,7 +59,7 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
       listSubjectTeachers(),
       listSchools().catch(() => [] as SchoolRecord[]),
       listAcademicYears().catch(() => [] as AcademicYearRecord[]),
-      listSubjects().catch(() => [] as SubjectRecord[]),
+      listSubjects(getSchoolMode()).catch(() => [] as SubjectRecord[]),
       listStaff().catch(() => [] as StaffRecord[]),
     ])
       .then(([assignmentRows, schoolRows, yearRows, subjectRows, staffRows]) => {
@@ -82,7 +83,7 @@ export function SubjectTeachersSection({ user }: { user: AuthenticatedUser }) {
       listSubjectTeachers(),
       listSchools().catch(() => [] as SchoolRecord[]),
       listAcademicYears().catch(() => [] as AcademicYearRecord[]),
-      listSubjects().catch(() => [] as SubjectRecord[]),
+      listSubjects(getSchoolMode()).catch(() => [] as SubjectRecord[]),
       listStaff().catch(() => [] as StaffRecord[]),
     ])
       .then(([assignmentRows, schoolRows, yearRows, subjectRows, staffRows]) => {
