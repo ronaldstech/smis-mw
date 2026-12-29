@@ -163,12 +163,21 @@
 
 .marks-scale-strip {
   display: flex;
-  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  white-space: nowrap;
 }
 
 .marks-scale-label {
+  flex: 0 0 auto;
   color: #829086;
   font-size: 10px;
   font-weight: 700;
@@ -178,6 +187,7 @@
 }
 
 .marks-scale-chip {
+  flex: 0 0 auto;
   padding: 4px 8px;
   border: 1px solid #e2e9e1;
   border-radius: 7px;
