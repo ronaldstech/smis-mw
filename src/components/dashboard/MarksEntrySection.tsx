@@ -560,12 +560,15 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                   const draft = draftScores[student.student_id] ?? ''
                   const saved = student.score === null ? '' : String(student.score)
                   const isDirty = draft.trim() !== saved
-                  const preview = resolvePreviewGrade(draft, activeRules)
-                  const effectiveGrade = preview.grade || student.grade
+                  const endTermTrimmed = draft.trim()
+                  const endTermValue = Number(endTermTrimmed)
+                  const endTermValid =
+                    endTermTrimmed === '' ||
+                    (Number.isFinite(endTermValue) && endTermValue >= 0 && endTermValue <= 100)
                   const assessmentWeight = assessmentTypes.reduce((total, assessment) => total + assessment.weight, 0)
                   const endTermWeight = Math.max(0, 100 - assessmentWeight)
-                  const endTermValue = Number(draft)
-                  const endTermContribution = draft.trim() === '' || !Number.isFinite(endTermValue) || endTermValue < 0 || endTermValue > 100 ? 0 : (endTermValue / 100) * endTermWeight
+                  const endTermContribution =
+                    endTermTrimmed === '' || !endTermValid ? 0 : (endTermValue / 100) * endTermWeight
                   const assessmentContribution = assessmentTypes.reduce((total, assessment) => {
                     const key = `${student.student_id}:${assessment.id}`
                     const rawScore = draftAssessmentScores[key]
@@ -573,11 +576,18 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                     const value = rawScore === undefined ? savedScore : rawScore.trim() === '' ? null : Number(rawScore)
                     return total + (value == null || !Number.isFinite(Number(value)) ? 0 : (Number(value) / assessment.max_score) * assessment.weight)
                   }, 0)
-                  const hasWeightedInput = draft.trim() !== '' || assessmentTypes.some((assessment) => {
+                  const hasWeightedInput = endTermTrimmed !== '' || assessmentTypes.some((assessment) => {
                     const rawScore = draftAssessmentScores[`${student.student_id}:${assessment.id}`]
                     const saved = student.assessment_scores?.some((item) => item.assessment_id === assessment.id && item.score !== null) ?? false
                     return rawScore === undefined ? saved : rawScore.trim() !== ''
                   })
+                  const totalScore = endTermContribution + assessmentContribution
+                  const preview = resolvePreviewGrade(
+                    hasWeightedInput ? String(totalScore) : '',
+                    activeRules,
+                  )
+                  const effectiveGrade = hasWeightedInput ? preview.grade : ''
+                  const effectiveRemark = hasWeightedInput ? preview.remark : ''
                   const totalTone = !hasWeightedInput
                     ? 'is-empty'
                     : getGradeClass(effectiveGrade) === 'is-fail' ? 'is-fail' : 'is-pass'
@@ -597,7 +607,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                         <div className="marks-score-wrap">
                           <input
                             aria-label={`Score for ${student.full_name}`}
-                            className={`marks-score-input${!preview.valid ? ' is-invalid' : isDirty ? ' is-dirty' : ''}`}
+                            className={`marks-score-input${!endTermValid ? ' is-invalid' : isDirty ? ' is-dirty' : ''}`}
                             max={100}
                             min={0}
                             onChange={(event) =>
@@ -636,10 +646,10 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                           {effectiveGrade || '—'}
                         </span>
                       </td>
-                      <td className="marks-col-remark">{preview.remark || student.remark || '—'}</td>
+                      <td className="marks-col-remark">{effectiveRemark || '—'}</td>
                       <td className="marks-col-status">
                         <span
-                          className={`status-pill ${!preview.valid
+                          className={`status-pill ${!endTermValid
                               ? 'is-inactive'
                               : isDirty
                                 ? 'is-leave'
@@ -649,7 +659,7 @@ export function MarksEntrySection({ user }: { user: AuthenticatedUser }) {
                             }`}
                         >
                           <span />
-                          {!preview.valid
+                          {!endTermValid
                             ? 'Invalid'
                             : isDirty
                               ? 'Unsaved'

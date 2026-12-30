@@ -20,6 +20,7 @@
 .results-error-cell { color: #a7382e !important; font-size: 10px !important; }
 .results-progress strong { color: #34483a; font-size: 11px; }
 .results-load-note { margin: 0; padding: 0 18px 16px; color: #8c5a23; font-size: 11px; }
+.results-pdf-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 @media (max-width: 850px) { .results-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .results-heading { align-items: flex-start; flex-direction: column; } }
 
@@ -32,10 +33,11 @@
   .results-page .results-table th:nth-child(4), .results-page .results-table td:nth-child(4),
   .results-page .results-table th:nth-child(6), .results-page .results-table td:nth-child(6),
   .results-page .results-table th:nth-child(7), .results-page .results-table td:nth-child(7) { display: none !important; }
-  .results-page .results-table th:nth-child(1), .results-page .results-table td:nth-child(1) { width: 27%; }
-  .results-page .results-table th:nth-child(2), .results-page .results-table td:nth-child(2) { width: 22%; }
-  .results-page .results-table th:nth-child(3), .results-page .results-table td:nth-child(3) { width: 31%; }
-  .results-page .results-table th:nth-child(5), .results-page .results-table td:nth-child(5) { width: 20%; }
+  .results-page .results-table th:nth-child(1), .results-page .results-table td:nth-child(1) { width: 24%; }
+  .results-page .results-table th:nth-child(2), .results-page .results-table td:nth-child(2) { width: 20%; }
+  .results-page .results-table th:nth-child(3), .results-page .results-table td:nth-child(3) { width: 26%; }
+  .results-page .results-table th:nth-child(5), .results-page .results-table td:nth-child(5) { width: 16%; }
+  .results-page .results-table th:nth-child(8), .results-page .results-table td:nth-child(8) { width: 14%; text-align: right; }
   .results-page .results-subject { display: grid; gap: 2px; }
   .results-page .results-subject strong { font-size: 9px; }
   .results-page .results-subject small { color: #87928a; font-size: 8px; }

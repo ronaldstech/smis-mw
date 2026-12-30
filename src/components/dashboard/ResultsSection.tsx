@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Refresh, SearchNormal1 } from 'iconsax-reactjs'
+import { DocumentDownload, Refresh, SearchNormal1 } from 'iconsax-reactjs'
+import { useActivityAlert } from '../ui/activityAlertContext'
 import { listSubjectTeachers, type SubjectTeacherRecord } from '../../services/subjectTeacherService'
-import { loadMarksForAssignment, type StudentMarkRow } from '../../services/markService'
+import { loadMarksForAssignment, type GradingRule, type StudentMarkRow } from '../../services/markService'
 import type { AssessmentRecord } from '../../services/assessmentService'
+import { downloadAssignmentResultPdf } from '../../utils/resultPdf'
 import './SchoolsSection.css'
 import './ResultsSection.css'
 
@@ -10,6 +12,7 @@ interface AssignmentProgress {
   assignment: SubjectTeacherRecord
   students: StudentMarkRow[]
   assessments: AssessmentRecord[]
+  gradingRules: GradingRule[]
   error: string | null
 }
 
@@ -52,6 +55,7 @@ async function loadAssignmentProgress(assignments: SubjectTeacherRecord[]): Prom
           assignment,
           students: result.students,
           assessments: Array.isArray(result.assessments) ? result.assessments : [],
+          gradingRules: Array.isArray(result.grading_rules) ? result.grading_rules : [],
           error: null,
         }
       } catch (error) {
@@ -59,6 +63,7 @@ async function loadAssignmentProgress(assignments: SubjectTeacherRecord[]): Prom
           assignment,
           students: [],
           assessments: [],
+          gradingRules: [],
           error: error instanceof Error ? error.message : 'Unable to load marks.',
         }
       }
@@ -86,6 +91,7 @@ export function ResultsSection() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [completionFilter, setCompletionFilter] = useState<'All' | 'Complete' | 'In progress' | 'Not started'>('All')
+  const { showActivityAlert } = useActivityAlert()
 
   const loadResults = async () => {
     setIsLoading(true)
@@ -102,7 +108,21 @@ export function ResultsSection() {
   }
 
   useEffect(() => {
-    void loadResults()
+    let cancelled = false
+    listSubjectTeachers()
+      .then((assignments) => loadAssignmentProgress(assignments))
+      .then((assignmentProgress) => {
+        if (!cancelled) setProgress(assignmentProgress)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Unable to load results analysis.')
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const assignmentRows = useMemo<AssignmentProgress[]>(() => {
@@ -166,13 +186,13 @@ export function ResultsSection() {
 
         <div className="schools-table-wrap">
           <table className="schools-table results-table">
-            <thead><tr><th>Staff</th><th>Completion</th><th>Subject / class</th><th>Learners</th><th>Marks entered</th><th>Average score</th><th>Latest entry</th></tr></thead>
+            <thead><tr><th>Staff</th><th>Completion</th><th>Subject / class</th><th>Learners</th><th>Marks entered</th><th>Average score</th><th>Latest entry</th><th className="actions-col">PDF</th></tr></thead>
             <tbody>
               {isLoading ? (
-                <tr><td className="schools-empty-cell" colSpan={7}>Loading mark entry progress...</td></tr>
+                <tr><td className="schools-empty-cell" colSpan={8}>Loading mark entry progress...</td></tr>
               ) : assignmentRows.length === 0 ? (
-                <tr><td className="schools-empty-cell" colSpan={7}>{progress.length === 0 ? 'No subject teacher assignments found for this school mode.' : 'No assignments match your search or completion filter.'}</td></tr>
-              ) : assignmentRows.map(({ assignment, students, assessments, error }) => {
+                <tr><td className="schools-empty-cell" colSpan={8}>{progress.length === 0 ? 'No subject teacher assignments found for this school mode.' : 'No assignments match your search or completion filter.'}</td></tr>
+              ) : assignmentRows.map(({ assignment, students, assessments, gradingRules, error }) => {
                 const entered = countEntered(students, assessments)
                 const percentage = students.length > 0 ? Math.round((entered / students.length) * 100) : 0
                 const scored = students
@@ -192,6 +212,34 @@ export function ResultsSection() {
                     </td>
                     <td>{average}{scored.length > 0 ? '%' : ''}</td>
                     <td>{error ? '—' : displayDate(latestEntry(students))}</td>
+                    <td className="actions-col">
+                      <div className="row-actions">
+                        <button
+                          aria-label={`Download PDF for ${assignment.subject_name} ${assignment.class_level}`}
+                          className="icon-action-btn results-pdf-btn"
+                          disabled={Boolean(error) || students.length === 0}
+                          onClick={() => {
+                            const filename = downloadAssignmentResultPdf({
+                              assignment,
+                              students,
+                              assessments,
+                              gradingRules,
+                              enteredCount: entered,
+                              averageScore: average,
+                              weightedScoreForStudent: weightedStudentScore,
+                            })
+                            showActivityAlert({
+                              title: 'Result PDF downloaded',
+                              message: `${filename} has been downloaded.`,
+                            })
+                          }}
+                          title="Download result PDF"
+                          type="button"
+                        >
+                          <DocumentDownload size={16} color="currentColor" variant="Linear" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 )
               })}
