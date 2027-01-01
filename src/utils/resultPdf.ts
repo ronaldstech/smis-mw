@@ -94,16 +94,25 @@ export function downloadAssignmentResultPdf(payload: ResultPdfPayload): string {
   const { assignment, students, assessments, gradingRules, enteredCount, averageScore, weightedScoreForStudent } = payload
   const assessmentWeight = assessments.reduce((total, assessment) => total + assessment.weight, 0)
   const endTermWeight = Math.max(0, 100 - assessmentWeight)
+  const hasAssessments = assessments.length > 0 && assessmentWeight > 0
 
-  const columns = [
-    { label: '#', x: MARGIN_X + 8 },
-    { label: 'Student Name', x: MARGIN_X + 34 },
-    { label: assessmentWeight > 0 ? `Assess (${assessmentWeight}%)` : 'Assessment', x: MARGIN_X + 188 },
-    { label: assessmentWeight > 0 ? `End Term (${endTermWeight}%)` : 'End of Term', x: MARGIN_X + 264 },
-    { label: 'Total', x: MARGIN_X + 342 },
-    { label: 'Grade', x: MARGIN_X + 398 },
-    { label: 'Remark', x: MARGIN_X + 444 },
-  ]
+  const columns = hasAssessments
+    ? [
+        { label: '#', x: MARGIN_X + 8 },
+        { label: 'Student Name', x: MARGIN_X + 34 },
+        { label: `Assess (${assessmentWeight}%)`, x: MARGIN_X + 188 },
+        { label: `End Term (${endTermWeight}%)`, x: MARGIN_X + 264 },
+        { label: 'Total', x: MARGIN_X + 342 },
+        { label: 'Grade', x: MARGIN_X + 398 },
+        { label: 'Remark', x: MARGIN_X + 444 },
+      ]
+    : [
+        { label: '#', x: MARGIN_X + 8 },
+        { label: 'Student Name', x: MARGIN_X + 38 },
+        { label: 'Score', x: MARGIN_X + 286 },
+        { label: 'Grade', x: MARGIN_X + 362 },
+        { label: 'Remark', x: MARGIN_X + 422 },
+      ]
 
   const rowsPerFirstPage = 23
   const rowsPerNextPage = 30
@@ -236,12 +245,19 @@ export function downloadAssignmentResultPdf(payload: ResultPdfPayload): string {
       const remarkLabel = matchedRule?.remark || student.remark || '-'
 
       drawText(String(startIndex + rowIdx + 1), columns[0].x, y - 15, 'F1', 9, '0.45 0.51 0.47')
-      drawText(truncate(student.full_name, 26), columns[1].x, y - 15, 'F2', 9)
-      drawText(assessmentLabel, columns[2].x, y - 15, 'F1', 9)
-      drawText(endTermLabel, columns[3].x, y - 15, 'F1', 9)
-      drawText(totalLabel, columns[4].x, y - 15, 'F2', 9)
-      drawText(truncate(gradeLabel, 7), columns[5].x, y - 15, 'F2', 9)
-      drawText(truncate(remarkLabel, 14), columns[6].x, y - 15, 'F1', 9, '0.35 0.42 0.37')
+      if (hasAssessments) {
+        drawText(truncate(student.full_name, 26), columns[1].x, y - 15, 'F2', 9)
+        drawText(assessmentLabel, columns[2].x, y - 15, 'F1', 9)
+        drawText(endTermLabel, columns[3].x, y - 15, 'F1', 9)
+        drawText(totalLabel, columns[4].x, y - 15, 'F2', 9)
+        drawText(truncate(gradeLabel, 7), columns[5].x, y - 15, 'F2', 9)
+        drawText(truncate(remarkLabel, 14), columns[6].x, y - 15, 'F1', 9, '0.35 0.42 0.37')
+      } else {
+        drawText(truncate(student.full_name, 38), columns[1].x, y - 15, 'F2', 9)
+        drawText(totalLabel, columns[2].x, y - 15, 'F2', 9)
+        drawText(truncate(gradeLabel, 8), columns[3].x, y - 15, 'F2', 9)
+        drawText(truncate(remarkLabel, 18), columns[4].x, y - 15, 'F1', 9, '0.35 0.42 0.37')
+      }
       y -= rowHeight
     })
 
